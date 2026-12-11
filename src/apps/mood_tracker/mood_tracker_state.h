@@ -178,3 +178,113 @@ struct MoodStatistics {
     // Indexes 1-5 represent the five mood levels.
     uint32_t mood_distribution[6] = {};
 };
+
+// ======================================================
+// MOOD TRACKER STATE MANAGEMENT API
+// ======================================================
+
+bool mood_tracker_is_valid_date(uint32_t date_key);
+
+uint32_t mood_tracker_previous_day(uint32_t date_key);
+
+uint32_t mood_tracker_next_day(uint32_t date_key);
+
+uint8_t mood_tracker_days_in_month(
+    uint16_t year,
+    uint8_t month);
+
+void mood_tracker_state_initialize(
+    MoodTrackerState &state,
+    uint32_t date_key,
+    const MoodEntry *existing_entry = nullptr);
+
+void mood_tracker_state_set_page(
+    MoodTrackerState &state,
+    MoodTrackerPage page);
+
+void mood_tracker_state_set_period(
+    MoodTrackerState &state,
+    MoodTrackerPeriod period);
+
+bool mood_tracker_state_set_mood(
+    MoodTrackerState &state,
+    MoodLevel mood);
+
+bool mood_tracker_state_set_energy(
+    MoodTrackerState &state,
+    EnergyLevel energy);
+
+bool mood_tracker_state_set_mental_clarity(
+    MoodTrackerState &state,
+    MentalClarity clarity);
+
+bool mood_tracker_state_set_inner_peace(
+    MoodTrackerState &state,
+    InnerPeace peace);
+
+bool mood_tracker_state_set_sleep_quality(
+    MoodTrackerState &state,
+    SleepQuality quality);
+
+bool mood_tracker_state_toggle_activity(
+    MoodTrackerState &state,
+    MoodActivity activity);
+
+bool mood_tracker_state_has_activity(
+    const MoodTrackerState &state,
+    MoodActivity activity);
+
+bool mood_tracker_entry_is_valid(
+    const MoodEntry &entry);
+
+bool mood_tracker_state_can_save(
+    const MoodTrackerState &state);
+
+void mood_tracker_state_mark_saved(
+    MoodTrackerState &state);
+
+void mood_tracker_state_mark_storage_error(
+    MoodTrackerState &state);
+
+bool mood_tracker_state_previous_month(
+    MoodTrackerState &state);
+
+bool mood_tracker_state_next_month(
+    MoodTrackerState &state);
+
+const char *mood_tracker_mood_label(
+    MoodLevel mood);
+
+const char *mood_tracker_energy_label(
+    EnergyLevel energy);
+
+const char *mood_tracker_clarity_label(
+    MentalClarity clarity);
+
+const char *mood_tracker_peace_label(
+    InnerPeace peace);
+
+const char *mood_tracker_sleep_label(
+    SleepQuality quality);
+
+const char *mood_tracker_activity_label(
+    MoodActivity activity);
+
+const char *mood_tracker_response(
+    MoodLevel mood,
+    uint32_t variant = 0U);
+
+const MoodEntry *mood_tracker_find_entry(
+    const MoodEntry *entries,
+    size_t count,
+    uint32_t date_key);
+
+uint32_t mood_tracker_period_start(
+    uint32_t today,
+    MoodTrackerPeriod period);
+
+MoodStatistics mood_tracker_calculate_statistics(
+    const MoodEntry *entries,
+    size_t count,
+    uint32_t today,
+    MoodTrackerPeriod period);
