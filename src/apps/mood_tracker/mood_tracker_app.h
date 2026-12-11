@@ -31,3 +31,5 @@ uint32_t mood_tracker_app_power_sleep_timeout_ms();
 // Navigates back to the daily check-in page.
 // Used by the global application manager.
 esp_err_t mood_tracker_app_return_to_today();
+
+bool mood_tracker_app_take_launcher_request();
