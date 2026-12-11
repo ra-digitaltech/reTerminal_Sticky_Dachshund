@@ -372,8 +372,9 @@ LauncherLabel app_label(
     return {"App", nullptr};
 }
 
+
 // ======================================================
-// ORIGINAL APPLICATION ASSETS
+// APPLICATION STICKER ASSETS
 // ======================================================
 
 AppLauncherAssetId launcher_asset_id(
@@ -382,29 +383,76 @@ AppLauncherAssetId launcher_asset_id(
     switch (app) {
 
     case StickyAppId::DesktopPet:
-
         return AppLauncherAssetId::Pet;
 
     case StickyAppId::Pomodoro:
-
         return AppLauncherAssetId::Focus;
 
     case StickyAppId::StatusBoard:
-
         return AppLauncherAssetId::Status;
 
     case StickyAppId::BookOfAnswers:
-
         return AppLauncherAssetId::Answers;
 
     case StickyAppId::MoodTracker:
-
-        // Mood Tracker is rendered separately.
-        break;
+        return AppLauncherAssetId::MoodTracker;
     }
 
     return AppLauncherAssetId::Pet;
 }
+
+// ======================================================
+// DRAW APPLICATION STICKER
+// ======================================================
+
+void draw_sticker(
+    Canvas &canvas,
+    StickyAppId app,
+    int center_x,
+    int top,
+    bool active)
+{
+    const AppLauncherStickerAsset &asset =
+        app_launcher_sticker_asset(
+            launcher_asset_id(app));
+
+    const int x =
+        center_x -
+        static_cast<int>(
+            asset.black.width) / 2;
+
+    if (active) {
+
+        pixel_asset_draw(
+            canvas,
+            x,
+            top,
+            asset.selection,
+            1,
+            GrayLevel::Black);
+    }
+
+    pixel_asset_draw(
+        canvas,
+        x,
+        top,
+        asset.gray,
+        1,
+        GrayLevel::LightGray);
+
+    pixel_asset_draw(
+        canvas,
+        x,
+        top,
+        asset.black,
+        1,
+        GrayLevel::Black);
+}
+
+// ======================================================
+// SELECTION MARKER
+// ======================================================
+
 
 // ======================================================
 // MOOD TRACKER STICKER
