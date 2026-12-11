@@ -1331,6 +1331,784 @@ MoodTrackerAction navigation_action(
     return MoodTrackerAction::None;
 }
 
+
+// ======================================================
+// MT-05 - CALENDAR AND STATISTICS HELPERS
+// ======================================================
+
+constexpr const char *kCalendarMonths[] = {
+    "",
+    "JANUARY",
+    "FEBRUARY",
+    "MARCH",
+    "APRIL",
+    "MAY",
+    "JUNE",
+    "JULY",
+    "AUGUST",
+    "SEPTEMBER",
+    "OCTOBER",
+    "NOVEMBER",
+    "DECEMBER"
+};
+
+constexpr const char *kWeekdayLabels[] = {
+    "MON", "TUE", "WED", "THU",
+    "FRI", "SAT", "SUN"
+};
+
+constexpr const char *kPeriodLabels[] = {
+    "7D", "30D", "365D", "ALL"
+};
+
+constexpr int kCalendarX = 16;
+constexpr int kCalendarY = 218;
+constexpr int kCalendarCellWidth = 64;
+constexpr int kCalendarCellHeight = 67;
+
+// ======================================================
+// CALCULATE WEEKDAY
+// Monday = 0, Sunday = 6.
+// ======================================================
+
+int calendar_weekday(
+    uint16_t year,
+    uint8_t month,
+    uint8_t day)
+{
+    const uint32_t date_key =
+        static_cast<uint32_t>(year) * 10000U +
+        static_cast<uint32_t>(month) * 100U +
+        day;
+
+    if (!mood_tracker_is_valid_date(date_key)) {
+        return -1;
+    }
+
+    static constexpr int offsets[] = {
+        0, 3, 2, 5, 0, 3,
+        5, 1, 4, 6, 2, 4
+    };
+
+    int y = year;
+
+    if (month < 3U) {
+        --y;
+    }
+
+    const int sunday_based =
+        (y +
+         y / 4 -
+         y / 100 +
+         y / 400 +
+         offsets[month - 1U] +
+         day) % 7;
+
+    return (sunday_based + 6) % 7;
+}
+
+// ======================================================
+// SMALL MOOD FACE FOR CALENDAR
+// ======================================================
+
+void draw_small_mood_face(
+    Canvas &canvas,
+    int cx,
+    int cy,
+    MoodLevel mood,
+    GrayLevel color = kBlack)
+{
+    constexpr int radius = 15;
+
+    canvas.draw_circle(
+        cx, cy, radius, color);
+
+    canvas.fill_circle(
+        cx - 5, cy - 4, 2, color);
+
+    canvas.fill_circle(
+        cx + 5, cy - 4, 2, color);
+
+    switch (mood) {
+
+    case MoodLevel::Amazing:
+
+        canvas.draw_line(
+            cx - 8, cy + 2,
+            cx - 5, cy + 8, color);
+
+        canvas.draw_line(
+            cx - 5, cy + 8,
+            cx + 5, cy + 8, color);
+
+        canvas.draw_line(
+            cx + 5, cy + 8,
+            cx + 8, cy + 2, color);
+
+        canvas.draw_line(
+            cx - 8, cy + 2,
+            cx + 8, cy + 2, color);
+
+        break;
+
+    case MoodLevel::Good:
+
+        canvas.draw_line(
+            cx - 7, cy + 2,
+            cx - 3, cy + 6, color);
+
+        canvas.draw_line(
+            cx - 3, cy + 6,
+            cx + 3, cy + 6, color);
+
+        canvas.draw_line(
+            cx + 3, cy + 6,
+            cx + 7, cy + 2, color);
+
+        break;
+
+    case MoodLevel::Okay:
+
+        canvas.draw_line(
+            cx - 6, cy + 4,
+            cx + 6, cy + 4, color);
+
+        break;
+
+    case MoodLevel::Low:
+
+        canvas.draw_line(
+            cx - 6, cy + 7,
+            cx - 2, cy + 3, color);
+
+        canvas.draw_line(
+            cx - 2, cy + 3,
+            cx + 2, cy + 3, color);
+
+        canvas.draw_line(
+            cx + 2, cy + 3,
+            cx + 6, cy + 7, color);
+
+        break;
+
+    case MoodLevel::Difficult:
+
+        canvas.draw_line(
+            cx - 7, cy + 8,
+            cx - 3, cy + 1, color);
+
+        canvas.draw_line(
+            cx - 3, cy + 1,
+            cx + 3, cy + 1, color);
+
+        canvas.draw_line(
+            cx + 3, cy + 1,
+            cx + 7, cy + 8, color);
+
+        canvas.draw_line(
+            cx + 9, cy,
+            cx + 9, cy + 5, color);
+
+        break;
+
+    case MoodLevel::NotRecorded:
+    default:
+
+        canvas.draw_line(
+            cx - 4, cy + 4,
+            cx + 4, cy + 4, color);
+
+        break;
+    }
+}
+
+// ======================================================
+// CALENDAR CELL
+// ======================================================
+
+void draw_calendar_cell(
+    Canvas &canvas,
+    const Rect &rect,
+    uint8_t day,
+    const MoodEntry *entry,
+    bool is_today,
+    bool is_future)
+{
+    const GrayLevel foreground =
+        is_future ? kLightGray : kBlack;
+
+    if (is_today) {
+
+        draw_double_rect(
+            canvas,
+            rect,
+            kBlack);
+
+    } else {
+
+        canvas.draw_rect(
+            rect.x,
+            rect.y,
+            rect.width,
+            rect.height,
+            kLightGray);
+    }
+
+    char day_text[8] = {};
+
+    std::snprintf(
+        day_text,
+        sizeof(day_text),
+        "%u",
+        static_cast<unsigned>(day));
+
+    const Rect number_rect = {
+        rect.x,
+        rect.y + 3,
+        rect.width,
+        20
+    };
+
+    draw_centered_in_rect(
+        canvas,
+        number_rect,
+        day_text,
+        2,
+        foreground);
+
+    if (entry != nullptr) {
+
+        draw_small_mood_face(
+            canvas,
+            rect.x + rect.width / 2,
+            rect.y + 42,
+            entry->mood,
+            kBlack);
+
+    } else {
+
+        const int center_x =
+            rect.x + rect.width / 2;
+
+        canvas.draw_line(
+            center_x - 4,
+            rect.y + 43,
+            center_x + 4,
+            rect.y + 43,
+            kLightGray);
+    }
+}
+
+// ======================================================
+// MONTHLY RECORDED DAYS
+// ======================================================
+
+unsigned calendar_month_recorded_days(
+    const MoodTrackerHistory &history,
+    uint16_t year,
+    uint8_t month,
+    uint32_t today)
+{
+    const uint32_t month_key =
+        static_cast<uint32_t>(year) * 100U +
+        month;
+
+    unsigned count = 0U;
+
+    for (size_t index = 0U;
+         index < history.count;
+         ++index) {
+
+        const MoodEntry &entry =
+            history.entries[index];
+
+        if (entry.date_key / 100U ==
+                month_key &&
+            entry.date_key <= today &&
+            mood_tracker_entry_is_valid(entry)) {
+
+            ++count;
+        }
+    }
+
+    return count;
+}
+
+// ======================================================
+// DAY COUNT BETWEEN TWO DATES
+// Inclusive of both dates.
+// ======================================================
+
+uint32_t count_calendar_days(
+    uint32_t first,
+    uint32_t last)
+{
+    if (!mood_tracker_is_valid_date(first) ||
+        !mood_tracker_is_valid_date(last) ||
+        first > last) {
+
+        return 0U;
+    }
+
+    uint32_t count = 1U;
+
+    while (first < last) {
+
+        first = mood_tracker_next_day(first);
+
+        if (first == 0U) {
+            break;
+        }
+
+        ++count;
+    }
+
+    return count;
+}
+
+// ======================================================
+// DAYS AVAILABLE IN SELECTED MONTH
+// Future dates are excluded.
+// ======================================================
+
+unsigned calendar_available_days(
+    uint16_t year,
+    uint8_t month,
+    uint32_t today)
+{
+    const uint32_t month_key =
+        static_cast<uint32_t>(year) * 100U +
+        month;
+
+    const uint32_t current_month =
+        today / 100U;
+
+    if (month_key > current_month) {
+
+        return 0U;
+    }
+
+    if (month_key == current_month) {
+
+        return today % 100U;
+    }
+
+    return mood_tracker_days_in_month(
+        year,
+        month);
+}
+
+// ======================================================
+// PERIOD START FOR GRAPH
+// All-time begins at first available entry.
+// ======================================================
+
+uint32_t graph_start_date(
+    const MoodTrackerHistory &history,
+    uint32_t today,
+    MoodTrackerPeriod period)
+{
+    if (period != MoodTrackerPeriod::AllTime) {
+
+        return mood_tracker_period_start(
+            today,
+            period);
+    }
+
+    for (size_t index = 0U;
+         index < history.count;
+         ++index) {
+
+        const MoodEntry &entry =
+            history.entries[index];
+
+        if (mood_tracker_entry_is_valid(entry) &&
+            entry.date_key <= today) {
+
+            return entry.date_key;
+        }
+    }
+
+    return today;
+}
+
+// ======================================================
+// DRAW MOOD TREND
+//
+// Unrecorded days are not represented as zero.
+// The line is interrupted when a day is missing.
+// ======================================================
+
+void draw_mood_trend(
+    Canvas &canvas,
+    const MoodTrackerState &state,
+    const MoodTrackerHistory &history)
+{
+    constexpr int left = 43;
+    constexpr int right = 455;
+    constexpr int top = 260;
+    constexpr int bottom = 413;
+
+    const uint32_t today =
+        state.today.date_key;
+
+    const uint32_t start =
+        graph_start_date(
+            history,
+            today,
+            state.period);
+
+    const uint32_t day_count =
+        count_calendar_days(
+            start,
+            today);
+
+    // Graph grid and mood scale.
+
+    for (int level = 1;
+         level <= 5;
+         ++level) {
+
+        const int y =
+            bottom -
+            (level - 1) *
+                (bottom - top) / 4;
+
+        char label[4] = {};
+
+        std::snprintf(
+            label,
+            sizeof(label),
+            "%d",
+            level);
+
+        canvas.draw_text(
+            20,
+            y - 6,
+            label,
+            2,
+            kGray);
+
+        canvas.draw_line(
+            left,
+            y,
+            right,
+            y,
+            kLightGray);
+    }
+
+    bool has_previous = false;
+    bool has_data = false;
+
+    int previous_x = 0;
+    int previous_y = 0;
+
+    uint32_t previous_date = 0U;
+    uint32_t graph_date = start;
+
+    uint32_t day_offset = 0U;
+
+    for (size_t index = 0U;
+         index < history.count;
+         ++index) {
+
+        const MoodEntry &entry =
+            history.entries[index];
+
+        if (!mood_tracker_entry_is_valid(entry) ||
+            entry.date_key < start ||
+            entry.date_key > today ||
+            day_count == 0U) {
+
+            continue;
+        }
+
+        // Advance the date axis only once across
+        // the complete period, not once per record.
+
+        while (graph_date < entry.date_key) {
+
+            graph_date =
+                mood_tracker_next_day(graph_date);
+
+            if (graph_date == 0U) {
+                break;
+            }
+
+            ++day_offset;
+        }
+
+        const int x =
+            day_count <= 1U
+                ? (left + right) / 2
+                : left +
+                    static_cast<int>(
+                        static_cast<uint64_t>(
+                            day_offset) *
+                        (right - left) /
+                        (day_count - 1U));
+
+        const int y =
+            bottom -
+            (static_cast<int>(entry.mood) - 1) *
+                (bottom - top) / 4;
+
+        // Only connect consecutive calendar days.
+
+        if (has_previous &&
+            mood_tracker_next_day(previous_date) ==
+                entry.date_key) {
+
+            canvas.draw_line(
+                previous_x,
+                previous_y,
+                x,
+                y,
+                kBlack);
+
+            canvas.draw_line(
+                previous_x,
+                previous_y + 1,
+                x,
+                y + 1,
+                kBlack);
+        }
+
+        canvas.fill_circle(
+            x,
+            y,
+            day_count <= 30U ? 4 : 2,
+            kBlack);
+
+        previous_x = x;
+        previous_y = y;
+        previous_date = entry.date_key;
+
+        has_previous = true;
+        has_data = true;
+    }
+
+    if (!has_data) {
+
+        const Rect empty_rect = {
+            left + 10,
+            top + 36,
+            right - left - 20,
+            70
+        };
+
+        canvas.fill_rect(
+            empty_rect.x,
+            empty_rect.y,
+            empty_rect.width,
+            empty_rect.height,
+            kWhite);
+
+        draw_centered_in_rect(
+            canvas,
+            empty_rect,
+            "NO MOOD DATA YET",
+            2,
+            kGray);
+    }
+
+    // Graph date labels.
+
+    if (day_count != 0U) {
+
+        char start_text[16] = {};
+        char end_text[16] = {};
+
+        std::snprintf(
+            start_text,
+            sizeof(start_text),
+            "%02u/%02u",
+            static_cast<unsigned>(
+                start % 100U),
+            static_cast<unsigned>(
+                (start / 100U) % 100U));
+
+        std::snprintf(
+            end_text,
+            sizeof(end_text),
+            "%02u/%02u",
+            static_cast<unsigned>(
+                today % 100U),
+            static_cast<unsigned>(
+                (today / 100U) % 100U));
+
+        canvas.draw_text(
+            left,
+            426,
+            start_text,
+            2,
+            kGray);
+
+        canvas.draw_text(
+            right - text_width(end_text, 2),
+            426,
+            end_text,
+            2,
+            kGray);
+    }
+}
+
+// ======================================================
+// MOOD DISTRIBUTION BAR
+// ======================================================
+
+void draw_distribution_row(
+    Canvas &canvas,
+    int y,
+    MoodLevel mood,
+    uint32_t count,
+    uint32_t total)
+{
+    constexpr int bar_x = 146;
+    constexpr int bar_width = 245;
+    constexpr int bar_height = 14;
+
+    canvas.draw_text(
+        20,
+        y,
+        mood_tracker_mood_label(mood),
+        2,
+        kBlack);
+
+    const int filled_width =
+        total == 0U
+            ? 0
+            : static_cast<int>(
+                static_cast<uint64_t>(count) *
+                bar_width / total);
+
+    canvas.draw_rect(
+        bar_x,
+        y,
+        bar_width,
+        bar_height,
+        kGray);
+
+    if (filled_width > 2) {
+
+        canvas.fill_rect(
+            bar_x + 1,
+            y + 1,
+            filled_width - 2,
+            bar_height - 2,
+            kBlack);
+    }
+
+    const unsigned percent =
+        total == 0U
+            ? 0U
+            : static_cast<unsigned>(
+                (static_cast<uint64_t>(count) *
+                 100U + total / 2U) /
+                total);
+
+    char percentage[8] = {};
+
+    if (total == 0U) {
+
+        std::snprintf(
+            percentage,
+            sizeof(percentage),
+            "--");
+
+    } else {
+
+        std::snprintf(
+            percentage,
+            sizeof(percentage),
+            "%u%%",
+            percent);
+    }
+
+    canvas.draw_text(
+        460 - text_width(percentage, 2),
+        y,
+        percentage,
+        2,
+        kBlack);
+}
+
+// ======================================================
+// STATISTICS VALUE BOX
+// ======================================================
+
+void draw_statistic_value(
+    Canvas &canvas,
+    const Rect &rect,
+    const char *label,
+    const char *value,
+    uint8_t value_scale = 4)
+{
+    const Rect label_rect = {
+        rect.x,
+        rect.y,
+        rect.width,
+        25
+    };
+
+    const Rect value_rect = {
+        rect.x,
+        rect.y + 28,
+        rect.width,
+        rect.height - 28
+    };
+
+    draw_centered_in_rect(
+        canvas,
+        label_rect,
+        label,
+        2,
+        kGray);
+
+    draw_centered_in_rect(
+        canvas,
+        value_rect,
+        value,
+        value_scale,
+        kBlack);
+}
+
+// ======================================================
+// OPTIONAL WELLBEING AVERAGE
+// ======================================================
+
+void draw_wellbeing_average(
+    Canvas &canvas,
+    const Rect &rect,
+    const char *label,
+    float average)
+{
+    char value[16] = {};
+
+    if (average > 0.0F) {
+
+        std::snprintf(
+            value,
+            sizeof(value),
+            "%.1f/3",
+            static_cast<double>(average));
+
+    } else {
+
+        std::snprintf(
+            value,
+            sizeof(value),
+            "--");
+    }
+
+    draw_statistic_value(
+        canvas,
+        rect,
+        label,
+        value,
+        2);
+}
+
 }  // namespace
 
 // ======================================================
@@ -1743,51 +2521,263 @@ void mood_tracker_page_render_activities(
 // Full calendar will be implemented in MT-05.
 // ======================================================
 
+
 void mood_tracker_page_render_history(
     Canvas &canvas,
     const MoodTrackerState &state,
     const MoodTrackerHistory &history)
 {
-    (void)state;
-
     begin_page(canvas);
 
     draw_header(
         canvas,
         "MOOD HISTORY");
 
-    draw_centered(
-        canvas,
-        200,
-        "YOUR LITTLE JOURNEY",
-        3);
+    const uint16_t year =
+        state.selected_year;
 
-    char count_text[40] = {};
+    const uint8_t month =
+        state.selected_month;
+
+    const uint8_t days =
+        mood_tracker_days_in_month(
+            year,
+            month);
+
+    const uint32_t today =
+        state.today.date_key;
+
+    if (days == 0U ||
+        !mood_tracker_is_valid_date(today)) {
+
+        draw_centered(
+            canvas,
+            330,
+            "DATE UNAVAILABLE",
+            3);
+
+        draw_centered(
+            canvas,
+            380,
+            "CHECK THE DEVICE CLOCK.",
+            2,
+            kGray);
+
+        draw_navigation(
+            canvas,
+            MoodTrackerPage::History);
+
+        return;
+    }
+
+    // ==================================================
+    // MONTH NAVIGATION
+    // ==================================================
+
+    char month_title[40] = {};
 
     std::snprintf(
-        count_text,
-        sizeof(count_text),
-        "%u DAYS RECORDED",
-        static_cast<unsigned>(history.count));
+        month_title,
+        sizeof(month_title),
+        "%s %u",
+        kCalendarMonths[month],
+        static_cast<unsigned>(year));
 
-    draw_centered(
+    const Rect month_title_rect = {
+        85, 100, 310, 65
+    };
+
+    draw_centered_in_rect(
         canvas,
-        260,
-        count_text,
+        month_title_rect,
+        month_title,
         3);
 
-    draw_centered(
+    const uint32_t selected_month_key =
+        static_cast<uint32_t>(year) * 100U +
+        month;
+
+    const bool can_go_previous =
+        selected_month_key > 197001U;
+
+    const bool can_go_next =
+        selected_month_key < today / 100U;
+
+    draw_button(
         canvas,
-        340,
-        "EVERY DAY TELLS A STORY.",
-        2);
+        kPreviousMonthRect,
+        "<",
+        false,
+        3,
+        can_go_previous);
+
+    draw_button(
+        canvas,
+        kNextMonthRect,
+        ">",
+        false,
+        3,
+        can_go_next);
+
+    // ==================================================
+    // WEEKDAY HEADERS
+    // ==================================================
+
+    for (int column = 0;
+         column < 7;
+         ++column) {
+
+        const Rect weekday_rect = {
+
+            kCalendarX +
+                column * kCalendarCellWidth,
+
+            180,
+
+            kCalendarCellWidth,
+
+            30
+        };
+
+        draw_centered_in_rect(
+            canvas,
+            weekday_rect,
+            kWeekdayLabels[column],
+            2,
+            kGray);
+    }
+
+    // ==================================================
+    // DRAW MONTH GRID
+    // ==================================================
+
+    const int first_weekday =
+        calendar_weekday(
+            year,
+            month,
+            1U);
+
+    for (uint8_t day = 1U;
+         day <= days;
+         ++day) {
+
+        const int position =
+            first_weekday + day - 1;
+
+        const int column =
+            position % 7;
+
+        const int row =
+            position / 7;
+
+        const Rect cell = {
+
+            kCalendarX +
+                column * kCalendarCellWidth,
+
+            kCalendarY +
+                row * kCalendarCellHeight,
+
+            kCalendarCellWidth - 3,
+
+            kCalendarCellHeight - 3
+        };
+
+        const uint32_t date_key =
+            static_cast<uint32_t>(year) *
+                10000U +
+            static_cast<uint32_t>(month) *
+                100U +
+            day;
+
+        const bool is_today =
+            date_key == today;
+
+        const bool is_future =
+            date_key > today;
+
+        const MoodEntry *entry =
+            is_future
+                ? nullptr
+                : mood_tracker_storage_find(
+                    history,
+                    date_key);
+
+        draw_calendar_cell(
+            canvas,
+            cell,
+            day,
+            entry,
+            is_today,
+            is_future);
+    }
+
+    // ==================================================
+    // MONTHLY TRACKING SUMMARY
+    // ==================================================
+
+    draw_divider(
+        canvas,
+        631);
+
+    const unsigned recorded =
+        calendar_month_recorded_days(
+            history,
+            year,
+            month,
+            today);
+
+    const unsigned available =
+        calendar_available_days(
+            year,
+            month,
+            today);
+
+    char summary[40] = {};
+
+    std::snprintf(
+        summary,
+        sizeof(summary),
+        "%u / %u DAYS RECORDED",
+        recorded,
+        available);
 
     draw_centered(
         canvas,
-        380,
-        "CALENDAR COMING SOON.",
+        650,
+        summary,
+        2);
+
+    const unsigned completion =
+        available == 0U
+            ? 0U
+            : recorded * 100U / available;
+
+    char completion_text[40] = {};
+
+    std::snprintf(
+        completion_text,
+        sizeof(completion_text),
+        "%u%% CHECK-IN COMPLETION",
+        completion);
+
+    draw_centered(
+        canvas,
+        677,
+        completion_text,
         2,
         kGray);
+
+    draw_centered(
+        canvas,
+        710,
+        "EVERY DAY TELLS A STORY, BUFU.",
+        2,
+        kBlack);
+
+    // ==================================================
+    // BOTTOM NAVIGATION
+    // ==================================================
 
     draw_navigation(
         canvas,
@@ -1799,6 +2789,7 @@ void mood_tracker_page_render_history(
 // Temporary interface for MT-04.
 // Full charts will be implemented in MT-05.
 // ======================================================
+
 
 void mood_tracker_page_render_insights(
     Canvas &canvas,
@@ -1817,66 +2808,215 @@ void mood_tracker_page_render_insights(
             state.today.date_key,
             state.period);
 
-    char value[40] = {};
+    // ==================================================
+    // PERIOD SELECTOR
+    // ==================================================
 
-    draw_centered(
-        canvas,
-        145,
-        "AVERAGE MOOD",
-        3);
+    for (size_t index = 0U;
+         index < 4U;
+         ++index) {
+
+        draw_button(
+            canvas,
+            kPeriodRects[index],
+            kPeriodLabels[index],
+            state.period ==
+                kPeriodValues[index],
+            2);
+    }
+
+    // ==================================================
+    // MAIN STATISTICS
+    // ==================================================
+
+    char mood_average[24] = {};
+    char recorded_days[24] = {};
 
     if (statistics.recorded_days > 0U) {
 
         std::snprintf(
-            value,
-            sizeof(value),
-            "%.1f / 5",
+            mood_average,
+            sizeof(mood_average),
+            "%.1f/5",
             static_cast<double>(
                 statistics.average_mood));
 
     } else {
 
         std::snprintf(
-            value,
-            sizeof(value),
-            "NO DATA YET");
+            mood_average,
+            sizeof(mood_average),
+            "--/5");
     }
 
-    draw_centered(
-        canvas,
-        200,
-        value,
-        5);
-
-    draw_centered(
-        canvas,
-        300,
-        "DAYS RECORDED",
-        3);
-
     std::snprintf(
-        value,
-        sizeof(value),
+        recorded_days,
+        sizeof(recorded_days),
         "%u",
         static_cast<unsigned>(
             statistics.recorded_days));
 
-    draw_centered(
+    const Rect mood_average_rect = {
+        20, 169, 210, 77
+    };
+
+    const Rect recorded_days_rect = {
+        250, 169, 210, 77
+    };
+
+    draw_statistic_value(
         canvas,
-        355,
-        value,
-        5);
+        mood_average_rect,
+        "AVERAGE MOOD",
+        mood_average,
+        4);
+
+    draw_statistic_value(
+        canvas,
+        recorded_days_rect,
+        "DAYS TRACKED",
+        recorded_days,
+        4);
+
+    // ==================================================
+    // MOOD TREND CHART
+    // ==================================================
+
+    draw_mood_trend(
+        canvas,
+        state,
+        history);
+
+    // ==================================================
+    // MOOD DISTRIBUTION
+    // ==================================================
+
+    draw_divider(
+        canvas,
+        450);
 
     draw_centered(
         canvas,
-        460,
-        "GROW AT YOUR OWN PACE.",
+        461,
+        "MOOD DISTRIBUTION",
         2);
 
+    for (int index = 0;
+         index < 5;
+         ++index) {
+
+        const int mood_value =
+            5 - index;
+
+        draw_distribution_row(
+            canvas,
+            489 + index * 23,
+            static_cast<MoodLevel>(
+                mood_value),
+            statistics.mood_distribution[
+                mood_value],
+            statistics.recorded_days);
+    }
+
+    // ==================================================
+    // HOLISTIC WELLBEING AVERAGES
+    // ==================================================
+
+    draw_divider(
+        canvas,
+        605);
+
+    const Rect energy_rect = {
+        10, 610, 115, 49
+    };
+
+    const Rect clarity_rect = {
+        125, 610, 115, 49
+    };
+
+    const Rect peace_rect = {
+        240, 610, 115, 49
+    };
+
+    const Rect sleep_rect = {
+        355, 610, 115, 49
+    };
+
+    draw_wellbeing_average(
+        canvas,
+        energy_rect,
+        "ENERGY",
+        statistics.average_energy);
+
+    draw_wellbeing_average(
+        canvas,
+        clarity_rect,
+        "CLARITY",
+        statistics.average_mental_clarity);
+
+    draw_wellbeing_average(
+        canvas,
+        peace_rect,
+        "PEACE",
+        statistics.average_inner_peace);
+
+    draw_wellbeing_average(
+        canvas,
+        sleep_rect,
+        "SLEEP",
+        statistics.average_sleep_quality);
+
+    // ==================================================
+    // TRACKING STREAKS
+    // ==================================================
+
+    char current_streak[24] = {};
+    char longest_streak[24] = {};
+
+    std::snprintf(
+        current_streak,
+        sizeof(current_streak),
+        "%u DAYS",
+        static_cast<unsigned>(
+            statistics.current_streak));
+
+    std::snprintf(
+        longest_streak,
+        sizeof(longest_streak),
+        "%u DAYS",
+        static_cast<unsigned>(
+            statistics.longest_streak));
+
+    const Rect current_streak_rect = {
+        20, 661, 210, 52
+    };
+
+    const Rect longest_streak_rect = {
+        250, 661, 210, 52
+    };
+
+    draw_statistic_value(
+        canvas,
+        current_streak_rect,
+        "CURRENT STREAK",
+        current_streak,
+        2);
+
+    draw_statistic_value(
+        canvas,
+        longest_streak_rect,
+        "BEST STREAK",
+        longest_streak,
+        2);
+
+    // ==================================================
+    // FLORZINHA MESSAGE
+    // ==================================================
+
     draw_centered(
         canvas,
-        500,
-        "MORE INSIGHTS COMING SOON.",
+        721,
+        "ONE LITTLE BULU AT A TIME.",
         2,
         kGray);
 
@@ -2105,17 +3245,45 @@ MoodTrackerAction mood_tracker_page_action_at(
     // HISTORY
     // --------------------------------------------------
 
-    case MoodTrackerPage::History:
+    
+// --------------------------------------------------
+// HISTORY
+// --------------------------------------------------
 
-        return navigation_action(x, y);
+case MoodTrackerPage::History:
 
-    // --------------------------------------------------
-    // INSIGHTS
-    // --------------------------------------------------
+    if (kPreviousMonthRect.contains(x, y)) {
 
-    case MoodTrackerPage::Insights:
+        return MoodTrackerAction::PreviousMonth;
+    }
 
-        return navigation_action(x, y);
+    if (kNextMonthRect.contains(x, y)) {
+
+        return MoodTrackerAction::NextMonth;
+    }
+
+    return navigation_action(x, y);
+
+// --------------------------------------------------
+// INSIGHTS
+// --------------------------------------------------
+
+case MoodTrackerPage::Insights:
+
+    action = action_in_rects(
+        kPeriodRects,
+        kPeriodActions,
+        4U,
+        x,
+        y);
+
+    if (action != MoodTrackerAction::None) {
+
+        return action;
+    }
+
+    return navigation_action(x, y);
+
     }
 
     return MoodTrackerAction::None;
