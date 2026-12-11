@@ -1,8 +1,159 @@
-{\rtf1\ansi\ansicpg1252\cocoartf2822
-\cocoatextscaling0\cocoaplatform0{\fonttbl\f0\fswiss\fcharset0 Helvetica;}
-{\colortbl;\red255\green255\blue255;}
-{\*\expandedcolortbl;;}
-\paperw11900\paperh16840\margl1440\margr1440\vieww11520\viewh8400\viewkind0
-\pard\tx720\tx1440\tx2160\tx2880\tx3600\tx4320\tx5040\tx5760\tx6480\tx7200\tx7920\tx8640\pardirnatural\partightenfactor0
 
-\f0\fs24 \cf0 test}
+#pragma once
+
+#include <cstdint>
+
+#include "canvas.h"
+#include "mood_tracker_state.h"
+#include "mood_tracker_storage.h"
+
+// ======================================================
+// FLORZINHA MOOD TRACKER
+// User Interface V1.0
+// ======================================================
+
+enum class MoodTrackerAction : uint8_t {
+
+    None,
+
+    // Navigation
+    Back,
+    OpenToday,
+    OpenHolistic,
+    OpenActivities,
+    OpenHistory,
+    OpenInsights,
+
+    // Mood
+    MoodDifficult,
+    MoodLow,
+    MoodOkay,
+    MoodGood,
+    MoodAmazing,
+
+    // Energy
+    EnergyLow,
+    EnergyBalanced,
+    EnergyHigh,
+    EnergyClear,
+
+    // Mental clarity
+    ClarityCloudy,
+    ClarityNormal,
+    ClarityClear,
+    ClaritySkip,
+
+    // Inner peace
+    PeaceRestless,
+    PeaceBalanced,
+    PeaceCalm,
+    PeaceSkip,
+
+    // Sleep quality
+    SleepPoor,
+    SleepOkay,
+    SleepRestful,
+    SleepSkip,
+
+    // Activity tags
+    ActivityWork,
+    ActivityExercise,
+    ActivityNature,
+    ActivityMeditation,
+    ActivityFamily,
+    ActivityFriends,
+    ActivityCreativity,
+    ActivityMusic,
+    ActivityRelaxation,
+    ActivityTravel,
+    ActivitySelfCare,
+    ActivitySpirituality,
+
+    // Persistence
+    Save,
+
+    // History navigation
+    PreviousMonth,
+    NextMonth,
+
+    // Statistics periods
+    PeriodWeek,
+    PeriodMonth,
+    PeriodYear,
+    PeriodAllTime
+};
+
+// ======================================================
+// PAGE RENDERING
+// ======================================================
+
+void mood_tracker_page_render(
+    Canvas &canvas,
+    const MoodTrackerState &state,
+    const MoodTrackerHistory &history);
+
+void mood_tracker_page_render_today(
+    Canvas &canvas,
+    const MoodTrackerState &state);
+
+void mood_tracker_page_render_holistic(
+    Canvas &canvas,
+    const MoodTrackerState &state);
+
+void mood_tracker_page_render_activities(
+    Canvas &canvas,
+    const MoodTrackerState &state);
+
+void mood_tracker_page_render_history(
+    Canvas &canvas,
+    const MoodTrackerState &state,
+    const MoodTrackerHistory &history);
+
+void mood_tracker_page_render_insights(
+    Canvas &canvas,
+    const MoodTrackerState &state,
+    const MoodTrackerHistory &history);
+
+// ======================================================
+// TOUCH INPUT
+// ======================================================
+
+// Coordinates must be converted from physical
+// touch coordinates into logical portrait coordinates.
+
+MoodTrackerAction mood_tracker_page_action_at(
+    MoodTrackerPage page,
+    int x,
+    int y);
+
+// ======================================================
+// ACTION MAPPING
+// ======================================================
+
+bool mood_tracker_action_mood(
+    MoodTrackerAction action,
+    MoodLevel &mood);
+
+bool mood_tracker_action_energy(
+    MoodTrackerAction action,
+    EnergyLevel &energy);
+
+bool mood_tracker_action_clarity(
+    MoodTrackerAction action,
+    MentalClarity &clarity);
+
+bool mood_tracker_action_peace(
+    MoodTrackerAction action,
+    InnerPeace &peace);
+
+bool mood_tracker_action_sleep(
+    MoodTrackerAction action,
+    SleepQuality &quality);
+
+bool mood_tracker_action_activity(
+    MoodTrackerAction action,
+    MoodActivity &activity);
+
+bool mood_tracker_action_period(
+    MoodTrackerAction action,
+    MoodTrackerPeriod &period);
