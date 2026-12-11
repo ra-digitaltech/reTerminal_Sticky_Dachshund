@@ -20,16 +20,16 @@
   <img alt="PlatformIO" src="https://img.shields.io/badge/build-PlatformIO-000000?style=flat-square">
   <img alt="Firmware 0.1.3" src="https://img.shields.io/badge/firmware-0.1.3-000000?style=flat-square">
   <img alt="MIT License" src="https://img.shields.io/badge/license-MIT-000000?style=flat-square">
-  <a href="https://github.com/limengdu/reTerminal_Sticky_Bunny/actions/workflows/build.yml"><img alt="Build and test" src="https://github.com/limengdu/reTerminal_Sticky_Bunny/actions/workflows/build.yml/badge.svg"></a>
+  <a href="https://github.com/limengdu/reTerminal_Sticky_Dachshund/actions/workflows/build.yml"><img alt="Build and test" src="https://github.com/limengdu/reTerminal_Sticky_Dachshund/actions/workflows/build.yml/badge.svg"></a>
 </p>
 
 <p align="center">
-  <img src="docs/images/desktop-pet/home.png" alt="Sticky Bunny virtual pet home" width="245">
+  <img src="docs/images/desktop-pet/home.png" alt="Sticky Dachshund virtual pet home" width="245">
   &nbsp;&nbsp;
-  <img src="docs/images/launcher/launcher-portrait.png" alt="Sticky Bunny portrait app launcher" width="245">
+  <img src="docs/images/launcher/launcher-portrait.png" alt="Sticky Dachshund portrait app launcher" width="245">
 </p>
 
-reTerminal Sticky Bunny turns the Seeed Studio **reTerminal Sticky** into a small, persistent world: raise a rabbit that remembers your care, start a Pomodoro session, show your availability, or ask the Book of Answers. Touch, buttons, swipe gestures, device rotation, continuous shaking, RTC scheduling, and low-power ePaper behavior are designed as one coherent firmware experience.
+reTerminal Sticky Dachshund turns the Seeed Studio **reTerminal Sticky** into a small, persistent world: raise a dog that remembers your care, start a Pomodoro session, show your availability, or ask the Book of Answers. Touch, buttons, swipe gestures, device rotation, continuous shaking, RTC scheduling, and low-power ePaper behavior are designed as one coherent firmware experience.
 
 Learn more about the device on the [Sticky official website](https://www.seeedstudio.com/sticky/) and the [reTerminal Sticky product page](https://www.seeedstudio.com/reTerminal-Sticky-p-6861.html).
 
@@ -41,7 +41,7 @@ Firmware **0.1.3** uses one image for Sticky displays with **SSD1677 or SSD2677*
 
 Display reads and writes use bidirectional GPIO14 at 2 MHz; GPIO12 remains the shared MicroSD return line. Physical validation on both screen revisions is required.
 
-Both paths support full monochrome, partial updates and four-level grayscale. Controller-specific BUSY polarity, waveform selection, previous/current frame packing and sleep sequences are selected automatically. The display enters standby after each refresh so the analog supply is not left enabled while Bunny is idle. No menu choice or separate firmware is needed.
+Both paths support full monochrome, partial updates and four-level grayscale. Controller-specific BUSY polarity, waveform selection, previous/current frame packing and sleep sequences are selected automatically. The display enters standby after each refresh so the analog supply is not left enabled while Dachshund is idle. No menu choice or separate firmware is needed.
 
 See [the compatibility test plan](docs/screen_compatibility.md) for hardware checks and verification limits.
 
@@ -220,8 +220,8 @@ The project pins `espressif32@6.11.0` and builds against ESP-IDF 5.4.1.
 ### Clone and build
 
 ```bash
-git clone https://github.com/limengdu/reTerminal_Sticky_Bunny.git
-cd reTerminal_Sticky_Bunny
+git clone https://github.com/limengdu/reTerminal_Sticky_Dachshund.git
+cd reTerminal_Sticky_Dachshund
 pio run
 ```
 
@@ -397,7 +397,7 @@ Issues and pull requests are welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.
 
 ## Credits and licenses
 
-Sticky Bunny is released under the [MIT License](LICENSE).
+Sticky Dachshund is released under the [MIT License](LICENSE).
 
 The pet architecture adapts small MIT-licensed ideas from TamaPoke, esp32-artoria-tamagotchi, openclaw-tamagotchi and ESP32-TamaPetchi. The original notices and exact audited commits are recorded in [third_party/virtual_pet/NOTICE.md](third_party/virtual_pet/NOTICE.md). Rabbit artwork in this repository is original to this project.
 
