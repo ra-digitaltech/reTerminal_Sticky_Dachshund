@@ -75,6 +75,8 @@ std::atomic<bool> s_has_unsaved_changes{false};
 
 std::atomic<bool> s_return_to_today_requested{false};
 
+std::atomic<bool> s_launcher_requested{false};
+
 int64_t s_next_date_check_us = 0;
 
 unsigned s_partial_refresh_count = 0U;
@@ -500,17 +502,17 @@ bool navigate_next_month()
 
 bool handle_back()
 {
-    // All secondary pages return to Today.
-    //
-    // The global launcher button and swipe gesture
-    // remain responsible for application switching.
-
-    if (s_state.page !=
-        MoodTrackerPage::Today) {
+    if (s_state.page != MoodTrackerPage::Today) {
 
         return navigate_to(
             MoodTrackerPage::Today);
     }
+
+    // Request the launcher from the global manager.
+    // The application itself does not take ownership
+    // of the launcher display.
+
+    s_launcher_requested.store(true);
 
     return false;
 }
@@ -1065,4 +1067,9 @@ esp_err_t mood_tracker_app_return_to_today()
     s_return_to_today_requested.store(true);
 
     return ESP_OK;
+}
+
+bool mood_tracker_app_take_launcher_request()
+{
+    return s_launcher_requested.exchange(false);
 }
