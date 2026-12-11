@@ -1224,8 +1224,8 @@ void desktop_pet_page_render_egg(Canvas &canvas,
     draw_centered_in_rect(canvas, kStatusLine, status, status_scale);
     draw_centered(canvas, 657, hint, 2);
     draw_centered(canvas, 738,
-                  opened ? "HATCHLING  GROWTH 10  LOVE 18"
-                         : "BE GENTLE. A FRIEND IS GROWING.",
+                  opened ? "PUPPY  GROWTH 10  LOVE 18"
+                         : "BE GENTLE. A FRIEND IS IN THERE.",
                   2);
     // Show the guide entry only while the egg page accepts normal input.
     // 仅在蛋页面可以正常交互时显示教程入口。
