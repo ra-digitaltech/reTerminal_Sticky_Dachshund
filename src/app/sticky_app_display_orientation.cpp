@@ -27,6 +27,7 @@ bool sticky_app_display_rotation(StickyAppId app,
         return false;
     case StickyAppId::DesktopPet:
     case StickyAppId::BookOfAnswers:
+    case StickyAppId::MoodTracker:
         return false;
     }
     return false;
