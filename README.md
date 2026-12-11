@@ -1,4 +1,4 @@
-# reTerminal Sticky Bunny
+# reTerminal Sticky Dachshund
 
 <p align="center">
   <strong>A living virtual pet and an interactive ePaper app collection for reTerminal Sticky.</strong>
