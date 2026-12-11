@@ -1078,6 +1078,20 @@ void app_task(void *)
             open_tutorial_from_desktop_pet();
         }
 
+        if (!router.launcher_open &&
+            s_current_app == StickyAppId::MoodTracker &&
+            mood_tracker_app_take_launcher_request()) {
+        
+            s_last_user_activity_ms =
+                static_cast<uint32_t>(
+                    esp_timer_get_time() / 1000LL);
+        
+            open_launcher(
+                router,
+                last_settled,
+                imu_prestart);
+        }
+        
         if (router.launcher_open) {
             StickyTouchPress press = {};
             if (sticky_touch_take_press(press)) {
