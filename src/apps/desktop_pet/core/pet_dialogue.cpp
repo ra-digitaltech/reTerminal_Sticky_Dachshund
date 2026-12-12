@@ -78,6 +78,12 @@ constexpr PetDialogueEntry kEntries[] = {
      "FORROZAO....TROPICALIA!"},
     {1907U, PetDialogueContext::Idle, kFirstStage, kLastStage, 0U, 100U,
      "VAAALA MEU DEUS!"},
+    {1908U, PetDialogueContext::Idle, kFirstStage, kLastStage, 0U, 100U,
+     "ONE BULU A DAY, KEEPS THE FULERAGEM AWAY!"},
+    {1909U, PetDialogueContext::Idle, kFirstStage, kLastStage, 0U, 100U,
+     "CUUUU!"},
+    {1910U, PetDialogueContext::Idle, kFirstStage, kLastStage, 0U, 100U,
+     "VOCE EH UM MELEM GATIIINHO, VOCE EH UM MELEM CAMIAUMIAU!"},
 
     // ==================================================
     // WALK - Exploration and adventure
