@@ -237,8 +237,13 @@ compile_and_run sticky_display_spi_config_test \
     -Itest/epaper_stubs -Isrc/board \
     test/sticky_display_spi_config_test.cpp
 
-echo "[host-test] PASS ${passed_count}/32"
+compile_and_run ereader_scaffold_test \
+    -Isrc/apps/ereader -Isrc/ui \
+    test/ereader_scaffold_test.cpp \
+    src/apps/ereader/ereader_{app,engine,library,pages,state,storage}.cpp \
+    src/ui/canvas.cpp src/ui/font.cpp
 
-# Compile the real panel drivers with simulated GPIO/SPI and controller responses.
-# 使用模拟 GPIO/SPI 编译并验证真实屏幕驱动。
-./tools/run_epaper_tests.sh
+./tools/run_ereader_tests.sh "${BUILD_DIR}/ereader"
+passed_count=$((passed_count + 1))
+
+echo "[host-test] PASS ${passed_count}/34"

@@ -6,6 +6,7 @@ enum class StickyAppId {
     StatusBoard,
     BookOfAnswers,
     MoodTracker,
+    Ereader,
 };
 
 // Returns the stable English identifier used by launcher logs.

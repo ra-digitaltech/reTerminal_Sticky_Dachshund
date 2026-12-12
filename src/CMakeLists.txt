@@ -12,6 +12,14 @@ idf_component_register(
         "apps/book_of_answers/book_of_answers_app.cpp"
         "apps/book_of_answers/book_of_answers_pages.cpp"
         "apps/book_of_answers/book_of_answers_state.cpp"
+        "apps/ereader/ereader_app.cpp"
+        "apps/ereader/ereader_device.cpp"
+        "apps/ereader/ereader_engine.cpp"
+        "apps/ereader/ereader_freeink.cpp"
+        "apps/ereader/ereader_library.cpp"
+        "apps/ereader/ereader_pages.cpp"
+        "apps/ereader/ereader_state.cpp"
+        "apps/ereader/ereader_storage.cpp"
         "apps/mood_tracker/mood_tracker_app.cpp"
         "apps/mood_tracker/mood_tracker_pages.cpp"
         "apps/mood_tracker/mood_tracker_state.cpp"
@@ -71,6 +79,7 @@ idf_component_register(
         "."
         "app"
         "apps/book_of_answers"
+        "apps/ereader"
         "apps/mood_tracker"
         "apps/desktop_pet"
         "apps/desktop_pet/core"
@@ -92,6 +101,9 @@ idf_component_register(
         esp_driver_spi
         esp_hw_support
         button
+        esp_driver_sdspi
+        fatfs
+        freeink_book
         gt911
         nvs_flash
         seeed_epaper

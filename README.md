@@ -76,7 +76,7 @@ The versions below are proposed milestones. **Habit Garden is the proposed next 
 
 Other candidates include **Hydration Companion** for water intake and optional reminders, **Dream & Rest** for bedtime routines and morning sleep check-ins, **Daily Inspiration** for reflection cards, and **Morning Paper** for a personalized daily read delivered through an optional companion service.
 
-Mood Tracker currently occupies the second launcher page. The proposed **Personal Wellbeing** page would group it with Habit Garden, Breathe & Balance, and Little Gratitudes. As the apps evolve, you could compare habit completions with mood history, earn a collectible for your pet by completing a quest, or opt in to a breathing suggestion after a difficult check-in. Your pet's wellbeing would stay independent of your mood entries and missed habits.
+Mood Tracker and My Little Library share the second launcher page. The proposed **Personal Wellbeing** page would group it with Habit Garden, Breathe & Balance, and Little Gratitudes. As the apps evolve, you could compare habit completions with mood history, earn a collectible for your pet by completing a quest, or opt in to a breathing suggestion after a difficult check-in. Your pet's wellbeing would stay independent of your mood entries and missed habits.
 
 ## Why this project is different
 
@@ -99,6 +99,8 @@ Mood Tracker currently occupies the second launcher page. The proposed **Persona
 | Display `BUSY`, `MEETING`, `ON CALL`, `OPEN TO TALK`, `REST`, or a custom on-device message in landscape. | Hold a question in mind and shake for three seconds to reveal a message, `YES`, `NO`, or `UNCLEAR`. |
 
 **Mood Tracker** · Use the second launcher page to log a daily mood, record how you feel across dimensions such as energy and sleep quality, tag activities, and browse your saved history and insights.
+
+**My Little Library** · Open DRM-free EPUB and UTF-8 TXT books from a FAT32 microSD card. Find it beside Mood Tracker on launcher page two. [MicroSD setup and first device test](docs/ereader.md)
 
 ## The virtual pet
 
