@@ -75,7 +75,7 @@ constexpr PetDialogueEntry kEntries[] = {
     {1905U, PetDialogueContext::Idle, kFirstStage, kLastStage, 0U, 100U,
      "MAGIFIFICUS!"},
     {1906U, PetDialogueContext::Idle, kFirstStage, kLastStage, 0U, 100U,
-     "FORROZAO....TROPICALIA!"},
+     "FORROZAO TROPICALIA!"},
     {1907U, PetDialogueContext::Idle, kFirstStage, kLastStage, 0U, 100U,
      "VAAALA MEU DEUS!"},
     {1908U, PetDialogueContext::Idle, kFirstStage, kLastStage, 0U, 100U,
