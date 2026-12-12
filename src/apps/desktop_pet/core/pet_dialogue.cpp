@@ -69,7 +69,7 @@ constexpr PetDialogueEntry kEntries[] = {
     {1902U, PetDialogueContext::Idle, kFirstStage, kLastStage, 0U, 100U,
      "GO...TCHAAA!"},
     {1903U, PetDialogueContext::Idle, kFirstStage, kLastStage, 0U, 100U,
-     "EEITA MINHA FILHA, SE TIVESSE UMA LINGUA FALAVA MAMAE!"},
+     "EEITA MINHA FILHA!"},
     {1904U, PetDialogueContext::Idle, kFirstStage, kLastStage, 0U, 100U,
      "I'M A BITCH, I'M A BOSS!"},
     {1905U, PetDialogueContext::Idle, kFirstStage, kLastStage, 0U, 100U,
@@ -83,7 +83,7 @@ constexpr PetDialogueEntry kEntries[] = {
     {1909U, PetDialogueContext::Idle, kFirstStage, kLastStage, 0U, 100U,
      "CUUUU!"},
     {1910U, PetDialogueContext::Idle, kFirstStage, kLastStage, 0U, 100U,
-     "VOCE EH UM MELEM GATIIINHO, VOCE EH UM MELEM CAMIAUMIAU!"},
+     "VOCE EH UM MELEM GATIIINHO!!!"},
     {1910U, PetDialogueContext::Idle, kFirstStage, kLastStage, 0U, 100U,
      "......CALCINHA PRETAAA!"},
 
