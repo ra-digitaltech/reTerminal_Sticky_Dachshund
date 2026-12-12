@@ -63,6 +63,21 @@ constexpr PetDialogueEntry kEntries[] = {
      "DID SOMEBODY SAY CUDDLES?"},
     {1314U, PetDialogueContext::Idle, kFirstStage, kLastStage, 0U, 100U,
      "LITTLE DOG. VERY BIG OPINIONS."},
+    // CUSTOM-MADE
+    {1901U, PetDialogueContext::Idle, kFirstStage, kLastStage, 0U, 100U,
+     "DO BALACOBACO!"},
+    {1902U, PetDialogueContext::Idle, kFirstStage, kLastStage, 0U, 100U,
+     "GO...TCHAAA!"},
+    {1903U, PetDialogueContext::Idle, kFirstStage, kLastStage, 0U, 100U,
+     "EEITA MINHA FILHA, SE TIVESSE UMA LINGUA FALAVA MAMAE!"},
+    {1904U, PetDialogueContext::Idle, kFirstStage, kLastStage, 0U, 100U,
+     "I'M A BITCH, I'M A BOSS!"},
+    {1905U, PetDialogueContext::Idle, kFirstStage, kLastStage, 0U, 100U,
+     "MAGIFIFICUS!"},
+    {1906U, PetDialogueContext::Idle, kFirstStage, kLastStage, 0U, 100U,
+     "FORROZAO....TROPICALIA!"},
+    {1907U, PetDialogueContext::Idle, kFirstStage, kLastStage, 0U, 100U,
+     "VAAALA MEU DEUS!"},
 
     // ==================================================
     // WALK - Exploration and adventure
