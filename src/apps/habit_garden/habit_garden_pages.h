@@ -4,6 +4,8 @@
 
 class Canvas;
 
+constexpr size_t kHabitGardenHabitsPerPage = 5;
+
 enum class HabitGardenPage { Today, Garden, Bouquets, Add };
 enum class HabitGardenAction { None, Save, CheckIn, Redraw };
 
@@ -14,6 +16,7 @@ struct HabitGardenUi {
     HabitGardenPlant plant = HabitGardenPlant::Sunflower;
     size_t bouquet = 0;
     size_t habit = 0;
+    size_t habit_page = 0;
     bool numbers = false;
 };
 

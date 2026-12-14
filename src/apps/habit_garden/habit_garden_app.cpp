@@ -4,6 +4,7 @@
 #include "canvas.h"
 #include "esp_timer.h"
 #include "habit_garden_pages.h"
+#include "habit_garden_record.h"
 #include "mood_tracker_state.h"
 #include "nvs.h"
 #include "sticky_app_lifecycle.h"
@@ -15,13 +16,7 @@ namespace {
 constexpr char kTag[] = "sticky_garden";
 constexpr char kNamespace[] = "sticky_garden";
 constexpr char kRecord[] = "garden";
-constexpr uint32_t kVersion = 1;
 constexpr int64_t kClockIntervalUs = 60LL * 1000 * 1000;
-
-struct GardenRecord {
-    uint32_t version = kVersion;
-    HabitGardenState garden{};
-};
 
 TaskHandle_t s_task = nullptr;
 Canvas *s_canvas = nullptr;
@@ -43,9 +38,9 @@ esp_err_t load()
         return result;
     }
 
-    GardenRecord record;
-    size_t bytes = sizeof(record);
-    result = nvs_get_blob(handle, kRecord, &record, &bytes);
+    std::array<uint8_t, sizeof(HabitGardenRecord)> record{};
+    size_t bytes = record.size();
+    result = nvs_get_blob(handle, kRecord, record.data(), &bytes);
     nvs_close(handle);
     if (result == ESP_ERR_NVS_NOT_FOUND) {
         return ESP_OK;
@@ -53,11 +48,8 @@ esp_err_t load()
     if (result != ESP_OK) {
         return result;
     }
-    if (bytes != sizeof(record) || record.version != kVersion || !habit_garden_valid(record.garden)) {
-        return ESP_ERR_INVALID_STATE;
-    }
-    s_garden = record.garden;
-    return ESP_OK;
+    return habit_garden_decode_record(record.data(), bytes, s_garden)
+               ? ESP_OK : ESP_ERR_INVALID_STATE;
 }
 
 bool save(const HabitGardenState &garden)
@@ -70,7 +62,7 @@ bool save(const HabitGardenState &garden)
     nvs_handle_t handle;
     esp_err_t result = nvs_open(kNamespace, NVS_READWRITE, &handle);
     if (result == ESP_OK) {
-        const GardenRecord record{kVersion, garden};
+        const HabitGardenRecord record{kHabitGardenRecordVersion, garden};
         result = nvs_set_blob(handle, kRecord, &record, sizeof(record));
         if (result == ESP_OK) {
             result = nvs_commit(handle);
@@ -148,6 +140,7 @@ bool process_touch(const StickyTouchPress &press)
             s_notice = "Enter a unique habit name.";
         } else if (save(candidate)) {
             s_ui.page = HabitGardenPage::Today;
+            s_ui.habit_page = (s_garden.count - 1) / kHabitGardenHabitsPerPage;
         }
     } else if (action == HabitGardenAction::CheckIn) {
         s_today = read_today();

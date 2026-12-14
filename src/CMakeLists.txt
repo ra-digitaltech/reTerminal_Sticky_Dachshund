@@ -14,6 +14,7 @@ idf_component_register(
         "apps/book_of_answers/book_of_answers_state.cpp"
         "apps/habit_garden/habit_garden_app.cpp"
         "apps/habit_garden/habit_garden_pages.cpp"
+        "apps/habit_garden/habit_garden_record.cpp"
         "apps/habit_garden/habit_garden_state.cpp"
         "apps/mood_tracker/mood_tracker_app.cpp"
         "apps/mood_tracker/mood_tracker_pages.cpp"

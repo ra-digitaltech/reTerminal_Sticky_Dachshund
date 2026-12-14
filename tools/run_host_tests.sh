@@ -239,7 +239,7 @@ compile_and_run sticky_display_spi_config_test \
 
 compile_and_run habit_garden_state_test \
     -Isrc/apps/habit_garden -Isrc/apps/mood_tracker \
-    test/habit_garden_state_test.cpp src/apps/habit_garden/habit_garden_state.cpp \
+    test/habit_garden_state_test.cpp src/apps/habit_garden/habit_garden_state.cpp src/apps/habit_garden/habit_garden_record.cpp \
     src/apps/mood_tracker/mood_tracker_state.cpp
 
 compile_and_run habit_garden_pages_test \

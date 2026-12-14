@@ -5,7 +5,7 @@
 #include <cstdint>
 #include <string_view>
 
-constexpr size_t kHabitGardenCapacity = 4;
+constexpr size_t kHabitGardenCapacity = 15;
 constexpr size_t kHabitGardenMaxNameLength = 20;
 constexpr uint16_t kHabitGardenMaxBloomDays = 365;
 constexpr size_t kHabitGardenBouquetCapacity = 24;

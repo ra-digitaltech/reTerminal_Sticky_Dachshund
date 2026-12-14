@@ -14,15 +14,30 @@ constexpr int kRowY = 126;
 constexpr int kCardGap = 6;
 constexpr int kAddHabitHeight = 46;
 
-int habit_row_height(int width, int height)
-{
-    return height > width ? 120 : 70;
-}
+constexpr int kPageArrowWidth = 62;
+constexpr int kPageArrowGap = 8;
 
-int add_habit_y(int height)
-{
-    return height - 68;
-}
+struct HabitListLayout {
+    size_t pages;
+    size_t page;
+    size_t first;
+    size_t end;
+    int row_height;
+    int footer_y;
+    int add_left;
+    int add_right;
+
+    HabitListLayout(int width, int height, size_t count, size_t requested_page)
+        : pages(std::max<size_t>(1, (count + kHabitGardenHabitsPerPage - 1) / kHabitGardenHabitsPerPage)),
+          page(std::min(requested_page, pages - 1)),
+          first(page * kHabitGardenHabitsPerPage),
+          end(std::min(first + kHabitGardenHabitsPerPage, count)),
+          row_height(height > width ? 120 : count >= kHabitGardenHabitsPerPage ? 56 : 70),
+          footer_y(height - 68),
+          add_left(kMargin + (pages > 1 ? kPageArrowWidth + kPageArrowGap : 0)),
+          add_right(width - add_left) {}
+};
+
 constexpr int kFormMargin = 12;
 constexpr int kKeyY = 96;
 constexpr int kKeyColumns = 10;
@@ -72,6 +87,20 @@ void button(Canvas &c, int x, int y, int width, int height, const char *text, bo
     const int text_width = static_cast<int>(std::strlen(text)) * 12;
     c.draw_text(x + (width - text_width) / 2, y + (height - 14) / 2, text, 2,
                 active ? kWhite : kBlack);
+}
+
+void habit_page_arrow(Canvas &canvas, int x, int y, bool forward)
+{
+    canvas.draw_rect(x, y, kPageArrowWidth, kAddHabitHeight);
+    const int center_x = x + kPageArrowWidth / 2;
+    const int center_y = y + kAddHabitHeight / 2;
+    const int direction = forward ? 1 : -1;
+    const int tip_x = center_x + 9 * direction;
+    for (int offset = -1; offset <= 1; ++offset) {
+        canvas.draw_line(center_x - 10 * direction, center_y + offset, tip_x, center_y + offset);
+        canvas.draw_line(tip_x, center_y + offset, tip_x - 8 * direction, center_y - 8 + offset);
+        canvas.draw_line(tip_x, center_y + offset, tip_x - 8 * direction, center_y + 8 + offset);
+    }
 }
 
 void flower(Canvas &c, int x, int y, HabitGardenPlant plant, int scale)
@@ -550,25 +579,32 @@ void habit_garden_render(Canvas &c, const HabitGardenState &garden, const HabitG
                           static_cast<unsigned>(garden.count));
         }
         c.draw_text(kMargin, 103, subtitle, 2, kGray);
+        const HabitListLayout list(c.width(), c.height(), garden.count, ui.habit_page);
+        if (list.pages > 1) {
+            char page_label[28];
+            std::snprintf(page_label, sizeof(page_label), "%u / %u",
+                          static_cast<unsigned>(list.page + 1), static_cast<unsigned>(list.pages));
+            c.draw_text(c.width() - kMargin - static_cast<int>(std::strlen(page_label)) * 12,
+                        103, page_label, 2, kGray);
+        }
         const bool portrait = c.height() > c.width();
-        const int row_height = habit_row_height(c.width(), c.height());
-        const int card_height = row_height - kCardGap;
+        const int card_height = list.row_height - kCardGap;
         const bool today_page = ui.page == HabitGardenPage::Today;
         const int text_x = kMargin + (portrait ? 88 : 66);
         constexpr int mark_width = 92;
         const int mark_x = c.width() - kMargin - mark_width - 10;
         const int text_width = (today_page ? mark_x : c.width() - kMargin) - text_x - 12;
 
-        for (size_t i = 0; i < garden.count; ++i) {
+        for (size_t i = list.first; i < list.end; ++i) {
             const auto &habit = garden.habits[i];
             const bool done = today != 0 && habit.last_completed_day == today;
-            const int y = kRowY + static_cast<int>(i) * row_height;
+            const int y = kRowY + static_cast<int>(i - list.first) * list.row_height;
             const int middle = y + card_height / 2;
             c.draw_rect(kMargin, y, c.width() - 2 * kMargin, card_height);
             growth(c, kMargin + (portrait ? 42 : 31), middle, habit, portrait ? 2 : 1);
 
             const int name_scale = static_cast<int>(std::strlen(habit.name.data())) * 18 - 3 <= text_width ? 3 : 2;
-            c.draw_text(text_x, middle - 26, habit.name.data(), name_scale);
+            c.draw_text(text_x, middle - 22, habit.name.data(), name_scale);
             char status[35];
             if (habit.completed_days < habit.bloom_days) {
                 std::snprintf(status, sizeof(status), "%s  %u/%u",
@@ -583,17 +619,23 @@ void habit_garden_render(Canvas &c, const HabitGardenState &garden, const HabitG
             const unsigned steps = std::min<unsigned>(14, 14U * habit.completed_days / habit.bloom_days);
             const int segment = std::min(17, text_width / 14);
             for (unsigned j = 0; j < 14; ++j) {
-                c.fill_rect(text_x + static_cast<int>(j) * segment, middle + 19,
-                            segment - 3, 5, j < steps ? kBlack : kLight);
+                c.fill_rect(text_x + static_cast<int>(j) * segment, middle + 18,
+                            segment - 3, card_height <= 50 ? 3 : 5, j < steps ? kBlack : kLight);
             }
             if (today_page) {
-                const int mark_height = portrait ? 58 : 48;
+                const int mark_height = portrait ? 58 : std::min(48, card_height - 8);
                 button(c, mark_x, middle - mark_height / 2, mark_width, mark_height,
                        done ? "Done" : "Mark", done);
             }
         }
+        if (list.page > 0) {
+            habit_page_arrow(c, kMargin, list.footer_y, false);
+        }
+        if (list.page + 1 < list.pages) {
+            habit_page_arrow(c, c.width() - kMargin - kPageArrowWidth, list.footer_y, true);
+        }
         if (garden.count < garden.habits.size()) {
-            button(c, kMargin, add_habit_y(c.height()), c.width() - 2 * kMargin,
+            button(c, list.add_left, list.footer_y, list.add_right - list.add_left,
                    kAddHabitHeight, "+ Plant a habit");
         }
     }
@@ -628,17 +670,31 @@ HabitGardenAction habit_garden_press(HabitGardenUi &ui, const HabitGardenState &
         }
         return HabitGardenAction::Redraw;
     }
-    if (ui.page != HabitGardenPage::Bouquets && garden.count < garden.habits.size() &&
-        y >= add_habit_y(height) && y < add_habit_y(height) + kAddHabitHeight) {
-        ui = {};
-        ui.page = HabitGardenPage::Add;
+    if (ui.page == HabitGardenPage::Bouquets) {
+        return HabitGardenAction::None;
+    }
+
+    const HabitListLayout list(width, height, garden.count, ui.habit_page);
+    if (y >= list.footer_y && y < list.footer_y + kAddHabitHeight) {
+        if (x < kMargin + kPageArrowWidth && list.page > 0) {
+            ui.habit_page = list.page - 1;
+        } else if (x >= width - kMargin - kPageArrowWidth && list.page + 1 < list.pages) {
+            ui.habit_page = list.page + 1;
+        } else if (x >= list.add_left && x < list.add_right && garden.count < garden.habits.size()) {
+            ui.name = {};
+            ui.bloom_days = 7;
+            ui.plant = HabitGardenPlant::Sunflower;
+            ui.numbers = false;
+            ui.page = HabitGardenPage::Add;
+        } else {
+            return HabitGardenAction::None;
+        }
         return HabitGardenAction::Redraw;
     }
     if (ui.page == HabitGardenPage::Today && y >= kRowY) {
-        const int row_height = habit_row_height(width, height);
         const int offset = y - kRowY;
-        const size_t index = offset / row_height;
-        if (index < garden.count && offset % row_height < row_height - kCardGap) {
+        const size_t index = list.first + offset / list.row_height;
+        if (index < list.end && offset % list.row_height < list.row_height - kCardGap) {
             ui.habit = index;
             return HabitGardenAction::CheckIn;
         }

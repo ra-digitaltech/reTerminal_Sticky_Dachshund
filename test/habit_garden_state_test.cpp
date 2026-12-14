@@ -1,10 +1,73 @@
 #include <cassert>
+#include <cstdio>
 #include <string_view>
 
+#include "habit_garden_record.h"
 #include "habit_garden_state.h"
+
+namespace {
+void exercise_capacity()
+{
+    HabitGardenState garden;
+    for (size_t i = 0; i < 15; ++i) {
+        char name[16];
+        std::snprintf(name, sizeof(name), "Habit %u", static_cast<unsigned>(i + 1));
+        assert(habit_garden_plant(garden, name, 7, HabitGardenPlant::Sunflower));
+    }
+    assert(garden.count == 15);
+    assert(!habit_garden_plant(garden, "Sixteen", 7, HabitGardenPlant::Rose));
+    for (uint32_t day = 20280101; day <= 20280131; ++day) {
+        for (size_t i = 0; i < garden.count; ++i) {
+            assert(habit_garden_check_in(garden, i, day) == HabitGardenCheckIn::Recorded);
+        }
+    }
+    assert(garden.current.total() == 465);
+    assert(habit_garden_advance_month(garden, 20280201));
+    assert(garden.bouquets[0].total() == 465);
+    assert(habit_garden_valid(garden));
+}
+
+void exercise_saved_garden_upgrade()
+{
+    HabitGardenRecordV1 previous;
+    previous.count = 4;
+    for (size_t i = 0; i < previous.habits.size(); ++i) {
+        auto &habit = previous.habits[i];
+        std::snprintf(habit.name.data(), habit.name.size(), "Habit %u", static_cast<unsigned>(i + 1));
+        habit.plant = HabitGardenPlant::Rose;
+        habit.bloom_days = 12;
+        habit.completed_days = 3;
+        habit.last_completed_day = 20280229;
+    }
+    previous.current = {202802, {0, 4, 0}};
+    previous.bouquets[0] = {202801, {1, 3, 0}};
+    previous.bouquet_count = 1;
+
+    HabitGardenState upgraded;
+    assert(habit_garden_decode_record(&previous, sizeof(previous), upgraded));
+    assert(upgraded.count == 4 && upgraded.bouquet_count == 1);
+    assert(std::string_view(upgraded.habits[3].name.data()) == "Habit 4");
+    assert(upgraded.habits[3].plant == HabitGardenPlant::Rose && upgraded.habits[3].bloom_days == 12);
+    assert(upgraded.habits[3].completed_days == 3 && upgraded.habits[3].last_completed_day == 20280229);
+    assert(upgraded.current.month == 202802 && upgraded.current.stems == previous.current.stems);
+    assert(upgraded.bouquets[0].month == 202801 && upgraded.bouquets[0].stems == previous.bouquets[0].stems);
+    assert(habit_garden_check_in(upgraded, 3, 20280229) == HabitGardenCheckIn::AlreadyRecorded);
+    assert(habit_garden_plant(upgraded, "Fifth", 10, HabitGardenPlant::Tulip));
+
+    HabitGardenRecord saved{kHabitGardenRecordVersion, upgraded};
+    assert(habit_garden_decode_record(&saved, sizeof(saved), upgraded));
+    assert(upgraded.count == 5 && upgraded.bouquet_count == 1);
+    assert(!habit_garden_decode_record(&saved, sizeof(saved) - 1, upgraded));
+    previous.count = 5;
+    assert(!habit_garden_decode_record(&previous, sizeof(previous), upgraded));
+    assert(upgraded.count == 5 && upgraded.bouquet_count == 1);
+}
+}
 
 int main()
 {
+    exercise_capacity();
+    exercise_saved_garden_upgrade();
     HabitGardenState garden;
     assert(habit_garden_valid(garden));
     assert(!habit_garden_plant(garden, "   ", 7, HabitGardenPlant::Sunflower));
@@ -17,7 +80,6 @@ int main()
     assert(habit_garden_plant(garden, "Walk", 1, HabitGardenPlant::Tulip));
     assert(habit_garden_plant(garden, "Stretch", 14, HabitGardenPlant::Sunflower));
     assert(habit_garden_plant(garden, "Water", 100, HabitGardenPlant::Sunflower));
-    assert(!habit_garden_plant(garden, "Meditate", 7, HabitGardenPlant::Sunflower));
 
     assert(habit_garden_check_in(garden, 4, 20280227) == HabitGardenCheckIn::InvalidHabit);
     assert(habit_garden_check_in(garden, 0, 0) == HabitGardenCheckIn::InvalidDate);

@@ -1,4 +1,5 @@
 #include <cassert>
+#include <cstdio>
 #include <fstream>
 #include <string>
 #include <vector>
@@ -63,13 +64,65 @@ void exercise(Canvas &canvas)
     assert(habit_garden_plant(garden, "Fourth", 7, HabitGardenPlant::Rose));
     const int fourth_y = portrait ? 520 : 370;
     assert(tap(40, fourth_y) == HabitGardenAction::CheckIn && ui.habit == 3);
-    assert(tap(40, canvas.height() - 50) == HabitGardenAction::None);
+    assert(tap(40, canvas.height() - 50) == HabitGardenAction::Redraw);
+    assert(ui.page == HabitGardenPage::Add);
+    ui.page = HabitGardenPage::Today;
     assert(tap(canvas.width() / 2, 70) == HabitGardenAction::Redraw);
     assert(ui.page == HabitGardenPage::Garden);
     assert(tap(40, fourth_y) == HabitGardenAction::None);
     assert(tap(canvas.width() - 75, 70) == HabitGardenAction::Redraw);
     assert(ui.page == HabitGardenPage::Bouquets);
     habit_garden_render(canvas, garden, ui, 20261214, nullptr);
+}
+
+void exercise_pagination(Canvas &canvas)
+{
+    HabitGardenState garden;
+    HabitGardenUi ui;
+    const auto tap = [&](int x, int y) {
+        return habit_garden_press(ui, garden, canvas.width(), canvas.height(), x, y);
+    };
+    const int left_arrow = 45;
+    const int center = canvas.width() / 2;
+    const int right_arrow = canvas.width() - 45;
+    const int footer = canvas.height() - 45;
+    const int fifth = canvas.height() > canvas.width() ? 630 : 375;
+
+    for (unsigned i = 1; i <= 5; ++i) {
+        char name[16];
+        std::snprintf(name, sizeof(name), "Habit %u", i);
+        assert(habit_garden_plant(garden, name, 7, HabitGardenPlant::Rose));
+    }
+    habit_garden_render(canvas, garden, ui, 20261214, nullptr);
+    assert(tap(left_arrow, fifth) == HabitGardenAction::CheckIn && ui.habit == 4);
+    assert(tap(right_arrow, footer) == HabitGardenAction::Redraw && ui.page == HabitGardenPage::Add);
+    ui.page = HabitGardenPage::Today;
+    assert(habit_garden_plant(garden, "Sixth", 7, HabitGardenPlant::Tulip));
+    assert(tap(left_arrow, footer) == HabitGardenAction::None);
+    assert(tap(right_arrow, footer) == HabitGardenAction::Redraw && ui.habit_page == 1);
+    assert(tap(left_arrow, 150) == HabitGardenAction::CheckIn && ui.habit == 5);
+    assert(tap(left_arrow, fifth) == HabitGardenAction::None);
+    assert(tap(right_arrow, footer) == HabitGardenAction::None);
+    assert(tap(center, 75) == HabitGardenAction::Redraw && ui.page == HabitGardenPage::Garden);
+    assert(ui.habit_page == 1);
+    assert(tap(left_arrow, 150) == HabitGardenAction::None);
+    assert(tap(left_arrow, footer) == HabitGardenAction::Redraw && ui.habit_page == 0);
+
+    for (unsigned i = 7; i <= 15; ++i) {
+        char name[16];
+        std::snprintf(name, sizeof(name), "Habit %u", i);
+        assert(habit_garden_plant(garden, name, 7, HabitGardenPlant::Sunflower));
+    }
+    assert(tap(center, footer) == HabitGardenAction::None);
+    assert(tap(right_arrow, footer) == HabitGardenAction::Redraw);
+    assert(tap(right_arrow, footer) == HabitGardenAction::Redraw && ui.habit_page == 2);
+    assert(tap(right_arrow, footer) == HabitGardenAction::None);
+    assert(tap(left_arrow, 75) == HabitGardenAction::Redraw && ui.page == HabitGardenPage::Today);
+    assert(tap(left_arrow, fifth) == HabitGardenAction::CheckIn && ui.habit == 14);
+    assert(tap(left_arrow, footer) == HabitGardenAction::Redraw && ui.habit_page == 1);
+    habit_garden_render(canvas, garden, ui, 20261214, nullptr);
+    preview(canvas, canvas.height() > canvas.width() ? "/tmp/sticky-habit-paged-portrait.pgm"
+                                                     : "/tmp/sticky-habit-paged-landscape.pgm");
 }
 }
 
@@ -78,8 +131,10 @@ int main()
     std::vector<uint8_t> pixels(480 * 800 / 4);
     Canvas canvas(800, 480, pixels.data(), pixels.size());
     exercise(canvas);
+    exercise_pagination(canvas);
     canvas.set_rotation(CanvasRotation::Deg90Clockwise);
     exercise(canvas);
+    exercise_pagination(canvas);
 
     HabitGardenState garden;
     HabitGardenUi ui;
