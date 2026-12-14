@@ -553,36 +553,17 @@ std::array<size_t, kHabitGardenCapacity> visible_habits(const HabitGardenState &
     return indices;
 }
 
-constexpr HabitGardenBouquet kTestBouquet{202611, {8, 7, 5}, 3};
-
-constexpr HabitGardenHarvest kTestHarvest{
-    202611,
-    {{
-        {{"READ"}, HabitGardenPlant::Rose, 7, 7, 20261124},
-        {{"WALK"}, HabitGardenPlant::Sunflower, 8, 8, 20261126},
-        {{"STRETCH"}, HabitGardenPlant::Tulip, 5, 5, 20261128},
-    }},
-    3,
-};
-
-struct BouquetFooter {
-    static constexpr int margin = kMargin;
-    static constexpr int arrow_width = 68;
-    static constexpr int gap = 4;
-    int y;
-    int left;
-    int right;
-    int split;
-
-    BouquetFooter(int width, int height)
-        : y(height - 63), left(margin + arrow_width + gap),
-          right(width - left), split(width / 2 - 7) {}
-};
-
-void render_bouquet(Canvas &c, const HabitGardenBouquet &bouquet)
+void render_bouquet(Canvas &c, const HabitGardenState &garden, size_t index)
 {
+    if (garden.bouquet_count == 0) {
+        centered(c, 146, "No bouquets yet", 3);
+        centered(c, 183, "A new month harvests your check-ins.", 2, kGray);
+        return;
+    }
+
     constexpr const char *months[] = {"January", "February", "March", "April", "May", "June",
         "July", "August", "September", "October", "November", "December"};
+    const auto &bouquet = garden.bouquets[index];
     const bool portrait = c.height() > c.width();
     const int card_width = std::min<int>(c.width() - 2 * kMargin, 480);
     const int left = (c.width() - card_width) / 2;
@@ -612,173 +593,20 @@ void render_bouquet(Canvas &c, const HabitGardenBouquet &bouquet)
         std::snprintf(stems, sizeof(stems), "%u", static_cast<unsigned>(bouquet.stems[type]));
         c.draw_text(center - static_cast<int>(std::strlen(stems)) * 6, legend_y + 17, stems, 2, kGray);
     }
-}
-
-void render_bouquets(Canvas &c, const HabitGardenState &garden, size_t index)
-{
-    const BouquetFooter footer(c.width(), c.height());
-    if (garden.bouquet_count == 0) {
-        centered(c, 146, "No bouquets yet", 3);
-        centered(c, 183, "A new month harvests your check-ins.", 2, kGray);
-        button(c, c.width() / 2 - 96, footer.y, 192, 38, "Test bouquet");
-        return;
-    }
-    render_bouquet(c, garden.bouquets[index]);
-    button(c, footer.left, footer.y, footer.split - footer.left - 2, 38, "Achieved");
-    button(c, footer.split + 2, footer.y, footer.right - footer.split - 2, 38, "Test bouquet");
+    button(c, c.width() / 2 - 103, c.height() - 63, 206, 38, "Achieved habits");
     if (index + 1 < garden.bouquet_count) {
-        button(c, kMargin, footer.y, BouquetFooter::arrow_width, 38, "Older");
+        button(c, kMargin, c.height() - 63, 96, 38, "Older");
     }
     if (index > 0) {
-        button(c, c.width() - kMargin - BouquetFooter::arrow_width,
-               footer.y, BouquetFooter::arrow_width, 38, "Newer");
+        button(c, c.width() - kMargin - 96, c.height() - 63, 96, 38, "Newer");
     }
 }
-
-constexpr uint32_t kFirstTestDay = 20261101;
-constexpr uint32_t kLastTestDay = 20261130;
-constexpr uint32_t kTestHarvestDay = 20261201;
-constexpr int kTestRowY = 126;
-constexpr int kTestRowHeight = 68;
-constexpr int kTestFooterOffset = 63;
-constexpr int kTestControlHeight = 42;
-
-void start_test_harvest(HabitGardenUi &ui)
-{
-    ui.test = {};
-    ui.test.day = kFirstTestDay;
-    habit_garden_plant(ui.test.garden, "Read", 1, HabitGardenPlant::Rose);
-    habit_garden_plant(ui.test.garden, "Walk", 2, HabitGardenPlant::Sunflower);
-    habit_garden_plant(ui.test.garden, "Stretch", 1, HabitGardenPlant::Tulip);
-    ui.page = HabitGardenPage::TestCheckIns;
-}
-
-void test_button(Canvas &canvas, int column, const char *label, bool active = false)
-{
-    const int width = (canvas.width() - 2 * kMargin) / 3;
-    button(canvas, kMargin + column * width, canvas.height() - kTestFooterOffset,
-           width - 4, kTestControlHeight, label, active);
-}
-
-void render_test_check_ins(Canvas &canvas, const HabitGardenTestRun &test)
-{
-    char day[25];
-    std::snprintf(day, sizeof(day), "Sample day %u", static_cast<unsigned>(test.day % 100U));
-    canvas.draw_text(kMargin, 92, day, 2, kGray);
-    for (size_t i = 0; i < test.garden.count; ++i) {
-        const auto &habit = test.garden.habits[i];
-        const int y = kTestRowY + static_cast<int>(i) * kTestRowHeight;
-        canvas.draw_rect(kMargin, y, canvas.width() - 2 * kMargin, kTestRowHeight - 5);
-        growth(canvas, kMargin + 32, y + 32, habit, 1);
-        canvas.draw_text(kMargin + 62, y + 12, habit.name.data(), 3);
-        char progress[26];
-        std::snprintf(progress, sizeof(progress), "%s %u/%u", kPlants[static_cast<size_t>(habit.plant)],
-                      static_cast<unsigned>(habit.completed_days), static_cast<unsigned>(habit.bloom_days));
-        canvas.draw_text(kMargin + 62, y + 40, progress, 2, kGray);
-        const bool finished = habit_garden_complete(habit);
-        const bool checked_in = habit.last_completed_day == test.day;
-        button(canvas, canvas.width() - kMargin - 120, y + 11, 106, 42,
-               finished ? "Bloomed" : checked_in ? "Done" : "Mark", finished || checked_in);
-    }
-
-    char stems[24];
-    std::snprintf(stems, sizeof(stems), "%u sample stems", test.garden.current.total());
-    canvas.draw_text(kMargin, 350, stems, 2, kGray);
-    test_button(canvas, 0, "Exit test");
-    if (test.day < kLastTestDay) {
-        test_button(canvas, 1, "Next day");
-    }
-    if (test.garden.current.total()) {
-        test_button(canvas, 2, "Harvest", true);
-    }
-}
-
-void render_test(Canvas &c, const HabitGardenUi &ui)
-{
-    c.draw_text(kMargin, 16, "Bouquet test", 4);
-    c.draw_text(kMargin, 61, "Sample data", 2, kGray);
-    if (ui.page == HabitGardenPage::TestCheckIns) {
-        render_test_check_ins(c, ui.test);
-        return;
-    }
-
-    const bool simulated = ui.test.garden.bouquet_count > 0;
-    const auto &bouquet = simulated ? ui.test.garden.bouquets[0] : kTestBouquet;
-    if (ui.page == HabitGardenPage::TestAchievements) {
-        render_achievements(c, bouquet, simulated ? &ui.test.harvest : &kTestHarvest, 0);
-    } else {
-        render_bouquet(c, bouquet);
-        test_button(c, 0, "Exit test");
-        test_button(c, 1, simulated ? "Try again" : "Try harvest");
-        test_button(c, 2, "Achieved");
-    }
-}
-
-bool bouquet_card_at(int width, int height, int x, int y)
-{
-    const int card_width = std::min(width - 2 * kMargin, 480);
-    const int left = (width - card_width) / 2;
-    return x >= left && x < left + card_width && y >= 106 && y < (height > width ? 655 : 410);
-}
-
-HabitGardenAction press_test(HabitGardenUi &ui, int width, int height, int x, int y)
-{
-    if (ui.page == HabitGardenPage::TestAchievements) {
-        if (x >= width / 2 - 60 && x < width / 2 + 60 && y >= height - 68 && y < height - 22) {
-            ui.page = HabitGardenPage::TestBouquet;
-            return HabitGardenAction::Redraw;
-        }
-        return HabitGardenAction::None;
-    }
-
-    const int control_width = (width - 2 * kMargin) / 3;
-    if (y >= height - kTestFooterOffset && y < height - kTestFooterOffset + kTestControlHeight &&
-        x >= kMargin && x < kMargin + 3 * control_width) {
-        const int column = (x - kMargin) / control_width;
-        if (column == 0) {
-            ui.test = {};
-            ui.page = HabitGardenPage::Bouquets;
-        } else if (ui.page == HabitGardenPage::TestBouquet) {
-            if (column == 1) {
-                start_test_harvest(ui);
-            } else {
-                ui.page = HabitGardenPage::TestAchievements;
-            }
-        } else if (column == 1 && ui.test.day < kLastTestDay) {
-            ++ui.test.day;
-        } else if (column == 2 && ui.test.garden.current.total() &&
-                   habit_garden_advance_month(ui.test.garden, kTestHarvestDay, &ui.test.harvest)) {
-            ui.page = HabitGardenPage::TestBouquet;
-        } else {
-            return HabitGardenAction::None;
-        }
-        return HabitGardenAction::Redraw;
-    }
-    if (ui.page == HabitGardenPage::TestBouquet && bouquet_card_at(width, height, x, y)) {
-        ui.page = HabitGardenPage::TestAchievements;
-        return HabitGardenAction::Redraw;
-    }
-    if (ui.page == HabitGardenPage::TestCheckIns && x >= kMargin && x < width - kMargin && y >= kTestRowY) {
-        const int offset = y - kTestRowY;
-        const size_t index = offset / kTestRowHeight;
-        if (index < ui.test.garden.count && offset % kTestRowHeight < kTestRowHeight - 5 &&
-            habit_garden_check_in(ui.test.garden, index, ui.test.day) == HabitGardenCheckIn::Recorded) {
-            return HabitGardenAction::Redraw;
-        }
-    }
-    return HabitGardenAction::None;
-}
-
 }
 
 void habit_garden_render(Canvas &c, const HabitGardenState &garden, const HabitGardenUi &ui,
                          uint32_t today, const char *notice, const HabitGardenHarvest *harvest)
 {
     c.clear();
-    if (habit_garden_is_test_page(ui.page)) {
-        render_test(c, ui);
-        return;
-    }
     if (ui.page == HabitGardenPage::Add || ui.page == HabitGardenPage::Edit) {
         render_add(c, ui);
         if (notice) {
@@ -805,7 +633,7 @@ void habit_garden_render(Canvas &c, const HabitGardenState &garden, const HabitG
     button(c, kMargin + tab, kTabsY, tab - 3, kTabsHeight, "Garden", ui.page == HabitGardenPage::Garden);
     button(c, kMargin + 2 * tab, kTabsY, tab - 3, kTabsHeight, "Bouquets", ui.page == HabitGardenPage::Bouquets || ui.page == HabitGardenPage::Achievements);
     if (ui.page == HabitGardenPage::Bouquets) {
-        render_bouquets(c, garden, ui.bouquet);
+        render_bouquet(c, garden, ui.bouquet);
     } else if (ui.page == HabitGardenPage::Achievements) {
         render_achievements(c, garden.bouquets[ui.bouquet], harvest, ui.achievement_page);
     } else {
@@ -893,9 +721,6 @@ void habit_garden_render(Canvas &c, const HabitGardenState &garden, const HabitG
 HabitGardenAction habit_garden_press(HabitGardenUi &ui, const HabitGardenState &garden,
                                      int width, int height, int x, int y)
 {
-    if (habit_garden_is_test_page(ui.page)) {
-        return press_test(ui, width, height, x, y);
-    }
     if (ui.page == HabitGardenPage::Add || ui.page == HabitGardenPage::Edit) {
         return press_add(ui, AddLayout(width, height), x, y);
     }
@@ -918,28 +743,23 @@ HabitGardenAction habit_garden_press(HabitGardenUi &ui, const HabitGardenState &
         ui.page = static_cast<HabitGardenPage>(tab);
         return HabitGardenAction::Redraw;
     }
-    if (ui.page == HabitGardenPage::Bouquets) {
-        const BouquetFooter footer(width, height);
-        if (y >= footer.y && y < footer.y + 38) {
-            if (!garden.bouquet_count) {
-                if (x >= width / 2 - 96 && x < width / 2 + 96) {
-                    ui.page = HabitGardenPage::TestBouquet;
-                    return HabitGardenAction::Redraw;
-                }
-            } else if (x < kMargin + BouquetFooter::arrow_width && ui.bouquet + 1 < garden.bouquet_count) {
-                ++ui.bouquet;
-                return HabitGardenAction::Redraw;
-            } else if (x >= width - kMargin - BouquetFooter::arrow_width && ui.bouquet > 0) {
-                --ui.bouquet;
-                return HabitGardenAction::Redraw;
-            } else if (x >= footer.left && x < footer.split - 2) {
-                return HabitGardenAction::OpenBouquet;
-            } else if (x >= footer.split + 2 && x < footer.right) {
-                ui.page = HabitGardenPage::TestBouquet;
-                return HabitGardenAction::Redraw;
-            }
+    if (ui.page == HabitGardenPage::Bouquets && y >= height - 63 && y < height - 25) {
+        if (x < kMargin + 96 && ui.bouquet + 1 < garden.bouquet_count) {
+            ++ui.bouquet;
+        } else if (x >= width - kMargin - 96 && ui.bouquet > 0) {
+            --ui.bouquet;
+        } else if (garden.bouquet_count && x >= width / 2 - 103 && x < width / 2 + 103) {
+            return HabitGardenAction::OpenBouquet;
+        } else {
+            return HabitGardenAction::None;
         }
-        return garden.bouquet_count && bouquet_card_at(width, height, x, y)
+        return HabitGardenAction::Redraw;
+    }
+    if (ui.page == HabitGardenPage::Bouquets) {
+        const int card_width = std::min(width - 2 * kMargin, 480);
+        const int left = (width - card_width) / 2;
+        return garden.bouquet_count && x >= left && x < left + card_width &&
+                       y >= 106 && y < (height > width ? 655 : 410)
                    ? HabitGardenAction::OpenBouquet : HabitGardenAction::None;
     }
     if (ui.page == HabitGardenPage::Achievements) {

@@ -6,20 +6,8 @@ class Canvas;
 
 constexpr size_t kHabitGardenHabitsPerPage = 5;
 
-enum class HabitGardenPage { Today, Garden, Bouquets, Add, Edit, ConfirmDelete, Achievements, TestBouquet, TestAchievements, TestCheckIns };
-inline bool habit_garden_is_test_page(HabitGardenPage page)
-{
-    return page == HabitGardenPage::TestBouquet || page == HabitGardenPage::TestAchievements ||
-           page == HabitGardenPage::TestCheckIns;
-}
-
+enum class HabitGardenPage { Today, Garden, Bouquets, Add, Edit, ConfirmDelete, Achievements };
 enum class HabitGardenAction { None, Save, CheckIn, Delete, OpenBouquet, Redraw };
-
-struct HabitGardenTestRun {
-    HabitGardenState garden{};
-    HabitGardenHarvest harvest{};
-    uint32_t day = 0;
-};
 
 struct HabitGardenUi {
     HabitGardenPage page = HabitGardenPage::Today;
@@ -32,7 +20,6 @@ struct HabitGardenUi {
     size_t achievement_page = 0;
     size_t achievement_count = 0;
     bool numbers = false;
-    HabitGardenTestRun test{};
 };
 
 void habit_garden_render(Canvas &canvas, const HabitGardenState &garden,
