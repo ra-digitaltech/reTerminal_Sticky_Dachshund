@@ -13,6 +13,7 @@ idf_component_register(
         "apps/book_of_answers/book_of_answers_pages.cpp"
         "apps/book_of_answers/book_of_answers_state.cpp"
         "apps/habit_garden/habit_garden_app.cpp"
+        "apps/habit_garden/habit_garden_archive.cpp"
         "apps/habit_garden/habit_garden_pages.cpp"
         "apps/habit_garden/habit_garden_record.cpp"
         "apps/habit_garden/habit_garden_state.cpp"
@@ -101,6 +102,7 @@ idf_component_register(
         nvs_flash
         seeed_epaper
         spi_flash
+        spiffs
 )
 
 target_compile_features(${COMPONENT_LIB} PRIVATE cxx_std_17)

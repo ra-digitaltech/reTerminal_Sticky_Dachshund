@@ -68,6 +68,7 @@ The v1.x roadmap keeps wellbeing apps and personal records on the device. The go
 | Milestone | Focus | What it adds |
 | --- | --- | --- |
 | **v1.1** | Habit Garden | Choose a plant and a bloom target for each habit. Check-ins grow the plant and add stems to a monthly bouquet. Missed days leave growth intact. |
+| **v1.1.2** | Habit Garden microSD | Optional backup to microSD and on-device browsing of saved garden data. |
 | **v1.2** | Breathe & Balance | Short guided breathing sessions, meditation timers, and grounding exercises. |
 | **v1.3** | Daily Quests | Personal tasks and daily goals with achievements and optional rewards for your pet. |
 | **v1.4** | Little Gratitudes | Short gratitude prompts and a collection of meaningful memories. |

@@ -3,6 +3,7 @@
 #include "app_log.h"
 #include "canvas.h"
 #include "esp_timer.h"
+#include "habit_garden_archive.h"
 #include "habit_garden_pages.h"
 #include "habit_garden_record.h"
 #include "mood_tracker_state.h"
@@ -23,6 +24,7 @@ Canvas *s_canvas = nullptr;
 StickyAppLifecycle s_lifecycle;
 HabitGardenState s_garden;
 HabitGardenUi s_ui;
+HabitGardenHarvest s_achievements;
 uint32_t s_today = 0;
 const char *s_notice = nullptr;
 bool s_storage_usable = false;
@@ -52,10 +54,15 @@ esp_err_t load()
                ? ESP_OK : ESP_ERR_INVALID_STATE;
 }
 
-bool save(const HabitGardenState &garden)
+bool save(const HabitGardenState &garden, const HabitGardenHarvest *harvest = nullptr)
 {
     if (!s_storage_usable) {
         s_notice = "Saved garden unavailable.";
+        return false;
+    }
+
+    if (harvest && harvest->count && !habit_garden_archive_store(*harvest)) {
+        s_notice = "Bouquet storage unavailable.";
         return false;
     }
 
@@ -75,6 +82,11 @@ bool save(const HabitGardenState &garden)
         return false;
     }
 
+    if (s_garden.bouquet_count == s_garden.bouquets.size() &&
+        s_garden.bouquets.back().month != garden.bouquets.back().month &&
+        s_garden.bouquets.back().achieved) {
+        habit_garden_archive_remove(s_garden.bouquets.back().month);
+    }
     s_garden = garden;
     return true;
 }
@@ -93,13 +105,19 @@ bool synchronize_date()
 {
     const uint32_t previous = s_today;
     s_today = read_today();
-    if (s_today / 100U > s_garden.current.month && s_garden.current.total() != 0 && s_storage_usable) {
+    if (s_today / 100U > s_garden.current.month && s_garden.current.month && s_storage_usable) {
         HabitGardenState candidate = s_garden;
-        habit_garden_advance_month(candidate, s_today);
-        if (save(candidate)) {
+        HabitGardenHarvest harvest;
+        habit_garden_advance_month(candidate, s_today, &harvest);
+        const bool collected = candidate.bouquets[0].month != s_garden.bouquets[0].month;
+        if (save(candidate, &harvest) && collected) {
             s_ui.bouquet = 0;
+            if (s_ui.page == HabitGardenPage::Edit || s_ui.page == HabitGardenPage::ConfirmDelete) {
+                s_ui.page = HabitGardenPage::Garden;
+            } else if (s_ui.page == HabitGardenPage::Achievements) {
+                s_ui.page = HabitGardenPage::Bouquets;
+            }
             s_notice = "New bouquet harvested!";
-            return true;
         }
         return true;
     }
@@ -114,7 +132,7 @@ void render()
     } else if (!notice && !s_today && s_ui.page == HabitGardenPage::Today) {
         notice = "Device date unavailable.";
     }
-    habit_garden_render(*s_canvas, s_garden, s_ui, s_today, notice);
+    habit_garden_render(*s_canvas, s_garden, s_ui, s_today, notice, &s_achievements);
     if (s_ui.page == HabitGardenPage::Bouquets && s_garden.bouquet_count > 0) {
         sticky_display_refresh();
     } else {
@@ -134,28 +152,41 @@ bool process_touch(const StickyTouchPress &press)
     }
     s_notice = nullptr;
 
-    if (action == HabitGardenAction::Save) {
+    if (action == HabitGardenAction::Save || action == HabitGardenAction::Delete) {
+        const auto page = s_ui.page;
+        synchronize_date();
+        if (s_ui.page != page || (s_today && s_garden.current.month && s_today / 100U > s_garden.current.month)) {
+            return true;
+        }
         HabitGardenState candidate = s_garden;
-        if (!habit_garden_plant(candidate, s_ui.name.data(), s_ui.bloom_days, s_ui.plant)) {
-            s_notice = "Enter a unique habit name.";
+        const bool editing = page == HabitGardenPage::Edit;
+        const bool removing = action == HabitGardenAction::Delete;
+        const bool changed = removing ? habit_garden_delete(candidate, s_ui.habit)
+             : editing ? habit_garden_edit(candidate, s_ui.habit, s_ui.name.data(), s_ui.bloom_days, s_ui.plant)
+                       : habit_garden_plant(candidate, s_ui.name.data(), s_ui.bloom_days, s_ui.plant);
+        if (!changed) {
+            s_notice = removing ? "Habit already removed." : "Enter a unique habit name.";
         } else if (save(candidate)) {
-            s_ui.page = HabitGardenPage::Today;
-            s_ui.habit_page = (s_garden.count - 1) / kHabitGardenHabitsPerPage;
+            s_ui.page = editing || removing ? HabitGardenPage::Garden : HabitGardenPage::Today;
+            if (!editing && !removing) {
+                s_ui.habit_page = (s_garden.count - 1) / kHabitGardenHabitsPerPage;
+            }
         }
     } else if (action == HabitGardenAction::CheckIn) {
         s_today = read_today();
         HabitGardenState candidate = s_garden;
-        switch (habit_garden_check_in(candidate, s_ui.habit, s_today)) {
+        HabitGardenHarvest harvest;
+        switch (habit_garden_check_in(candidate, s_ui.habit, s_today, &harvest)) {
         case HabitGardenCheckIn::Recorded: {
-            const bool harvested = candidate.current.month != s_garden.current.month &&
-                                   s_garden.current.total() != 0;
-            if (save(candidate) && harvested) {
+            const bool harvested = candidate.bouquets[0].month != s_garden.bouquets[0].month;
+            if (save(candidate, &harvest) && harvested) {
                 s_ui.bouquet = 0;
                 s_notice = "New bouquet harvested!";
             }
             break;
         }
         case HabitGardenCheckIn::AlreadyRecorded:
+        case HabitGardenCheckIn::AlreadyComplete:
             return true;
         case HabitGardenCheckIn::InvalidDate:
             s_notice = "Device date unavailable.";
@@ -166,6 +197,14 @@ bool process_touch(const StickyTouchPress &press)
         case HabitGardenCheckIn::InvalidHabit:
             return false;
         }
+    } else if (action == HabitGardenAction::OpenBouquet) {
+        s_achievements = {};
+        if (!habit_garden_archive_load(s_garden.bouquets[s_ui.bouquet], s_achievements)) {
+            s_notice = "Could not read the achieved habits.";
+        }
+        s_ui.page = HabitGardenPage::Achievements;
+        s_ui.achievement_page = 0;
+        s_ui.achievement_count = s_achievements.count;
     }
     return true;
 }
@@ -210,7 +249,7 @@ esp_err_t habit_garden_app_start(Canvas &canvas)
 {
     app_log_register_tag(kTag);
     s_canvas = &canvas;
-    return xTaskCreate(garden_task, "habit_garden", 7168, nullptr, 3, &s_task) == pdPASS
+    return xTaskCreate(garden_task, "habit_garden", 12288, nullptr, 3, &s_task) == pdPASS
                ? ESP_OK : ESP_ERR_NO_MEM;
 }
 
