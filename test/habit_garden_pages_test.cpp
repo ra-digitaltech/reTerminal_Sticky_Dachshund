@@ -134,6 +134,31 @@ void exercise_bouquet_test(Canvas &canvas)
     assert(tap(canvas.width() - 40, bottom) == HabitGardenAction::Redraw);
     assert(ui.page == HabitGardenPage::TestAchievements);
     assert(tap(center, bottom) == HabitGardenAction::Redraw && ui.page == HabitGardenPage::TestBouquet);
+    assert(tap(center, bottom) == HabitGardenAction::Redraw && ui.page == HabitGardenPage::TestCheckIns);
+    assert(habit_garden_is_test_page(ui.page) && ui.test.garden.count == 3);
+    const int harvest_button = canvas.width() - 70;
+    assert(tap(harvest_button, bottom) == HabitGardenAction::None);
+    assert(tap(50, 150) == HabitGardenAction::Redraw);
+    assert(tap(50, 150) == HabitGardenAction::None);
+    assert(tap(50, 220) == HabitGardenAction::Redraw);
+    assert(tap(center, bottom) == HabitGardenAction::Redraw && ui.test.day == 20261102);
+    assert(tap(50, 220) == HabitGardenAction::Redraw);
+    assert(tap(harvest_button, bottom) == HabitGardenAction::Redraw && ui.page == HabitGardenPage::TestBouquet);
+    assert(ui.test.garden.bouquets[0].total() == 3);
+    assert((ui.test.garden.bouquets[0].stems == std::array<uint16_t, 3>{2, 1, 0}));
+    assert(ui.test.harvest.count == 2 && ui.test.garden.count == 1);
+    assert(std::string(ui.test.harvest.habits[0].name.data()) == "Read");
+    assert(std::string(ui.test.harvest.habits[1].name.data()) == "Walk");
+    assert(std::string(ui.test.garden.habits[0].name.data()) == "Stretch");
+    habit_garden_render(canvas, garden, ui, 0, nullptr);
+    if (canvas.height() > canvas.width()) {
+        preview(canvas, "/tmp/sticky-habit-simulated-harvest.pgm");
+    }
+    assert(tap(harvest_button, bottom) == HabitGardenAction::Redraw &&
+           ui.page == HabitGardenPage::TestAchievements);
+    assert(tap(center, bottom) == HabitGardenAction::Redraw && ui.page == HabitGardenPage::TestBouquet);
+    assert(tap(center, bottom) == HabitGardenAction::Redraw && ui.page == HabitGardenPage::TestCheckIns);
+    assert(ui.test.garden.current.total() == 0 && ui.test.harvest.count == 0);
     assert(tap(40, bottom) == HabitGardenAction::Redraw && ui.page == HabitGardenPage::Bouquets);
     assert(ui.bouquet == 1 && garden.bouquet_count == 2 && garden.count == 1);
     assert(garden.current.month == 202612 && garden.current.total() == 0);

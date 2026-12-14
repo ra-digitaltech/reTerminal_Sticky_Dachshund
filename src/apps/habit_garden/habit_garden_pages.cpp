@@ -635,16 +635,82 @@ void render_bouquets(Canvas &c, const HabitGardenState &garden, size_t index)
     }
 }
 
-void render_test(Canvas &c, HabitGardenPage page)
+constexpr uint32_t kFirstTestDay = 20261101;
+constexpr uint32_t kLastTestDay = 20261130;
+constexpr uint32_t kTestHarvestDay = 20261201;
+constexpr int kTestRowY = 126;
+constexpr int kTestRowHeight = 68;
+constexpr int kTestFooterOffset = 63;
+constexpr int kTestControlHeight = 42;
+
+void start_test_harvest(HabitGardenUi &ui)
+{
+    ui.test = {};
+    ui.test.day = kFirstTestDay;
+    habit_garden_plant(ui.test.garden, "Read", 1, HabitGardenPlant::Rose);
+    habit_garden_plant(ui.test.garden, "Walk", 2, HabitGardenPlant::Sunflower);
+    habit_garden_plant(ui.test.garden, "Stretch", 1, HabitGardenPlant::Tulip);
+    ui.page = HabitGardenPage::TestCheckIns;
+}
+
+void test_button(Canvas &canvas, int column, const char *label, bool active = false)
+{
+    const int width = (canvas.width() - 2 * kMargin) / 3;
+    button(canvas, kMargin + column * width, canvas.height() - kTestFooterOffset,
+           width - 4, kTestControlHeight, label, active);
+}
+
+void render_test_check_ins(Canvas &canvas, const HabitGardenTestRun &test)
+{
+    char day[25];
+    std::snprintf(day, sizeof(day), "Sample day %u", static_cast<unsigned>(test.day % 100U));
+    canvas.draw_text(kMargin, 92, day, 2, kGray);
+    for (size_t i = 0; i < test.garden.count; ++i) {
+        const auto &habit = test.garden.habits[i];
+        const int y = kTestRowY + static_cast<int>(i) * kTestRowHeight;
+        canvas.draw_rect(kMargin, y, canvas.width() - 2 * kMargin, kTestRowHeight - 5);
+        growth(canvas, kMargin + 32, y + 32, habit, 1);
+        canvas.draw_text(kMargin + 62, y + 12, habit.name.data(), 3);
+        char progress[26];
+        std::snprintf(progress, sizeof(progress), "%s %u/%u", kPlants[static_cast<size_t>(habit.plant)],
+                      static_cast<unsigned>(habit.completed_days), static_cast<unsigned>(habit.bloom_days));
+        canvas.draw_text(kMargin + 62, y + 40, progress, 2, kGray);
+        const bool finished = habit_garden_complete(habit);
+        const bool checked_in = habit.last_completed_day == test.day;
+        button(canvas, canvas.width() - kMargin - 120, y + 11, 106, 42,
+               finished ? "Bloomed" : checked_in ? "Done" : "Mark", finished || checked_in);
+    }
+
+    char stems[24];
+    std::snprintf(stems, sizeof(stems), "%u sample stems", test.garden.current.total());
+    canvas.draw_text(kMargin, 350, stems, 2, kGray);
+    test_button(canvas, 0, "Exit test");
+    if (test.day < kLastTestDay) {
+        test_button(canvas, 1, "Next day");
+    }
+    if (test.garden.current.total()) {
+        test_button(canvas, 2, "Harvest", true);
+    }
+}
+
+void render_test(Canvas &c, const HabitGardenUi &ui)
 {
     c.draw_text(kMargin, 16, "Bouquet test", 4);
     c.draw_text(kMargin, 61, "Sample data", 2, kGray);
-    if (page == HabitGardenPage::TestAchievements) {
-        render_achievements(c, kTestBouquet, &kTestHarvest, 0);
+    if (ui.page == HabitGardenPage::TestCheckIns) {
+        render_test_check_ins(c, ui.test);
+        return;
+    }
+
+    const bool simulated = ui.test.garden.bouquet_count > 0;
+    const auto &bouquet = simulated ? ui.test.garden.bouquets[0] : kTestBouquet;
+    if (ui.page == HabitGardenPage::TestAchievements) {
+        render_achievements(c, bouquet, simulated ? &ui.test.harvest : &kTestHarvest, 0);
     } else {
-        render_bouquet(c, kTestBouquet);
-        button(c, kMargin, c.height() - 63, 120, 38, "Exit test");
-        button(c, c.width() - kMargin - 204, c.height() - 63, 204, 38, "Achieved habits");
+        render_bouquet(c, bouquet);
+        test_button(c, 0, "Exit test");
+        test_button(c, 1, simulated ? "Try again" : "Try harvest");
+        test_button(c, 2, "Achieved");
     }
 }
 
@@ -662,17 +728,47 @@ HabitGardenAction press_test(HabitGardenUi &ui, int width, int height, int x, in
             ui.page = HabitGardenPage::TestBouquet;
             return HabitGardenAction::Redraw;
         }
-    } else if (bouquet_card_at(width, height, x, y) ||
-               (x >= width - kMargin - 204 && x < width - kMargin && y >= height - 63 && y < height - 25)) {
-        ui.page = HabitGardenPage::TestAchievements;
-        return HabitGardenAction::Redraw;
-    } else if (x >= kMargin && x < kMargin + 120 && y >= height - 63 && y < height - 25) {
-        ui.page = HabitGardenPage::Bouquets;
+        return HabitGardenAction::None;
+    }
+
+    const int control_width = (width - 2 * kMargin) / 3;
+    if (y >= height - kTestFooterOffset && y < height - kTestFooterOffset + kTestControlHeight &&
+        x >= kMargin && x < kMargin + 3 * control_width) {
+        const int column = (x - kMargin) / control_width;
+        if (column == 0) {
+            ui.test = {};
+            ui.page = HabitGardenPage::Bouquets;
+        } else if (ui.page == HabitGardenPage::TestBouquet) {
+            if (column == 1) {
+                start_test_harvest(ui);
+            } else {
+                ui.page = HabitGardenPage::TestAchievements;
+            }
+        } else if (column == 1 && ui.test.day < kLastTestDay) {
+            ++ui.test.day;
+        } else if (column == 2 && ui.test.garden.current.total() &&
+                   habit_garden_advance_month(ui.test.garden, kTestHarvestDay, &ui.test.harvest)) {
+            ui.page = HabitGardenPage::TestBouquet;
+        } else {
+            return HabitGardenAction::None;
+        }
         return HabitGardenAction::Redraw;
     }
+    if (ui.page == HabitGardenPage::TestBouquet && bouquet_card_at(width, height, x, y)) {
+        ui.page = HabitGardenPage::TestAchievements;
+        return HabitGardenAction::Redraw;
+    }
+    if (ui.page == HabitGardenPage::TestCheckIns && x >= kMargin && x < width - kMargin && y >= kTestRowY) {
+        const int offset = y - kTestRowY;
+        const size_t index = offset / kTestRowHeight;
+        if (index < ui.test.garden.count && offset % kTestRowHeight < kTestRowHeight - 5 &&
+            habit_garden_check_in(ui.test.garden, index, ui.test.day) == HabitGardenCheckIn::Recorded) {
+            return HabitGardenAction::Redraw;
+        }
+    }
     return HabitGardenAction::None;
-
 }
+
 }
 
 void habit_garden_render(Canvas &c, const HabitGardenState &garden, const HabitGardenUi &ui,
@@ -680,7 +776,7 @@ void habit_garden_render(Canvas &c, const HabitGardenState &garden, const HabitG
 {
     c.clear();
     if (habit_garden_is_test_page(ui.page)) {
-        render_test(c, ui.page);
+        render_test(c, ui);
         return;
     }
     if (ui.page == HabitGardenPage::Add || ui.page == HabitGardenPage::Edit) {

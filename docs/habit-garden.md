@@ -10,7 +10,13 @@ The device calendar controls check-ins and harvests. The app detects month chang
 
 ## Preview a bouquet
 
-Open **Bouquets → Test bouquet** for a sample arrangement. Tap the bouquet or **Achieved habits** to see its sample list, then choose **Back → Exit test**. Test mode uses sample data in memory and pauses calendar processing while open. It leaves the device clock, habits, and saved bouquets untouched.
+Open **Bouquets → Test bouquet** for a sample arrangement, or choose **Try harvest** to make one yourself.
+
+1. Mark **Read** or **Stretch** once to complete it. **Walk** takes two check-ins, so tap **Next day** between them.
+2. Tap **Harvest** to advance the sample garden to the next month. The bouquet reflects the flowers you checked in, and **Achieved** lists the habits that reached their targets.
+3. Choose **Try again** for a fresh test or **Exit test** to return to your real collection.
+
+Test mode uses sample data in memory and pauses real calendar processing while open. It leaves the device clock, habits, and saved bouquets untouched.
 
 ## Planned for v1.1.2
 
