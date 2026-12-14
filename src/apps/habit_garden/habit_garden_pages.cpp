@@ -9,13 +9,52 @@
 namespace {
 constexpr int kMargin = 20;
 constexpr int kTabsY = 52;
-constexpr int kRowY = 118;
-constexpr int kRowHeight = 65;
-constexpr int kKeyY = 130;
-constexpr int kKeyHeight = 39;
-constexpr char kLetters[] = "QWERTYUIOPASDFGHJKL ZXCVBNM-<~";
-constexpr char kNumbers[] = "1234567890!@#$%&*() +/=.,:?_<~";
-static_assert(sizeof(kLetters) == 31 && sizeof(kNumbers) == 31);
+constexpr int kTabsHeight = 44;
+constexpr int kRowY = 126;
+constexpr int kCardGap = 6;
+constexpr int kAddHabitHeight = 46;
+
+int habit_row_height(int width, int height)
+{
+    return height > width ? 120 : 70;
+}
+
+int add_habit_y(int height)
+{
+    return height - 68;
+}
+constexpr int kFormMargin = 12;
+constexpr int kKeyY = 96;
+constexpr int kKeyColumns = 10;
+constexpr int kKeyRows = 3;
+constexpr char kLetters[] = "QWERTYUIOP" "ASDFGHJKL'" "ZXCVBNM-.,";
+constexpr char kNumbers[] = "1234567890" "!@#$%&*()+" "-=/.,:?_'\"";
+static_assert(sizeof(kLetters) == kKeyRows * kKeyColumns + 1);
+static_assert(sizeof(kNumbers) == sizeof(kLetters));
+
+struct AddLayout {
+    int width;
+    int key_height;
+    int control_height;
+
+    AddLayout(int screen_width, int screen_height)
+        : width(screen_width - 2 * kFormMargin),
+          key_height(screen_height > screen_width ? 55 : 44),
+          control_height(screen_height > screen_width ? 49 : 42) {}
+
+    int toolbar() const { return kKeyY + kKeyRows * key_height; }
+    int days() const { return toolbar() + control_height + 23; }
+    int plants() const { return days() + control_height + 23; }
+    int actions() const { return plants() + control_height + 8; }
+
+    int edge(int index, int columns) const { return kFormMargin + index * width / columns; }
+    int column(int x, int columns) const
+    {
+        // Use the same rounded edges as rendering on either orientation.
+        return ((x - kFormMargin + 1) * columns - 1) / width;
+    }
+};
+
 constexpr const char *kPlants[] = {"Sunflower", "Rose", "Tulip"};
 constexpr const char *kStages[] = {"Seed", "Sprout", "Little plant", "Bloom", "Full growth"};
 constexpr auto kBlack = GrayLevel::Black;
@@ -35,92 +74,138 @@ void button(Canvas &c, int x, int y, int width, int height, const char *text, bo
                 active ? kWhite : kBlack);
 }
 
-void flower(Canvas &c, int x, int y, HabitGardenPlant plant)
+void flower(Canvas &c, int x, int y, HabitGardenPlant plant, int scale)
 {
     switch (plant) {
     case HabitGardenPlant::Sunflower:
-        c.fill_circle(x, y - 6, 4);
-        c.fill_circle(x - 6, y, 4);
-        c.fill_circle(x + 6, y, 4);
-        c.fill_circle(x, y + 6, 4);
-        c.fill_circle(x, y, 6);
-        c.fill_circle(x, y, 3, kWhite);
+        c.fill_circle(x, y - 6 * scale, 4 * scale);
+        c.fill_circle(x - 6 * scale, y, 4 * scale);
+        c.fill_circle(x + 6 * scale, y, 4 * scale);
+        c.fill_circle(x, y + 6 * scale, 4 * scale);
+        c.fill_circle(x, y, 6 * scale);
+        c.fill_circle(x, y, 3 * scale, kWhite);
         break;
     case HabitGardenPlant::Rose:
-        c.fill_circle(x, y, 9);
-        c.draw_circle(x + 1, y - 1, 5, kWhite);
-        c.draw_line(x - 2, y + 1, x + 3, y - 3, kWhite);
+        c.fill_circle(x, y, 9 * scale);
+        c.draw_circle(x + scale, y - scale, 5 * scale, kWhite);
+        c.draw_line(x - 2 * scale, y + scale, x + 3 * scale, y - 3 * scale, kWhite);
         break;
     case HabitGardenPlant::Tulip:
-        c.fill_circle(x, y + 2, 8);
-        c.fill_rect(x - 8, y - 7, 5, 9, kBlack);
-        c.fill_rect(x + 4, y - 7, 5, 9, kBlack);
-        c.fill_rect(x - 2, y - 9, 5, 12, kBlack);
+        c.fill_circle(x, y + 2 * scale, 8 * scale);
+        c.fill_rect(x - 8 * scale, y - 7 * scale, 5 * scale, 9 * scale, kBlack);
+        c.fill_rect(x + 4 * scale, y - 7 * scale, 5 * scale, 9 * scale, kBlack);
+        c.fill_rect(x - 2 * scale, y - 9 * scale, 5 * scale, 12 * scale, kBlack);
         break;
     case HabitGardenPlant::Count:
         break;
     }
 }
 
-void growth(Canvas &c, int x, int y, const HabitGardenHabit &habit)
+void growth(Canvas &c, int x, int y, const HabitGardenHabit &habit, int scale)
 {
     const auto stage = habit_garden_stage(habit);
-    c.draw_line(x - 15, y + 17, x + 15, y + 17);
+    c.draw_line(x - 15 * scale, y + 17 * scale, x + 15 * scale, y + 17 * scale);
     if (stage == HabitGardenStage::Seed) {
-        c.fill_circle(x, y + 9, 3);
+        c.fill_circle(x, y + 9 * scale, 3 * scale);
         return;
     }
-    c.fill_rect(x - 1, y - 13, 3, 30, kBlack);
-    c.fill_circle(x - 5, y + 3, 4);
+    c.fill_rect(x - scale, y - 13 * scale, 3 * scale, 30 * scale, kBlack);
+    c.fill_circle(x - 5 * scale, y + 3 * scale, 4 * scale);
     if (stage >= HabitGardenStage::LittlePlant) {
-        c.fill_circle(x + 6, y - 4, 4);
+        c.fill_circle(x + 6 * scale, y - 4 * scale, 4 * scale);
     }
     if (stage >= HabitGardenStage::Bloom) {
-        flower(c, x, y - 12, habit.plant);
+        flower(c, x, y - 12 * scale, habit.plant, scale);
     }
     if (stage == HabitGardenStage::FullGrowth) {
-        c.fill_circle(x + 10, y + 10, 4);
+        c.fill_circle(x + 10 * scale, y + 10 * scale, 4 * scale);
     }
 }
 
 void render_add(Canvas &c, const HabitGardenUi &ui)
 {
-    const int width = c.width();
-    const int key_width = (width - 2 * kMargin) / 10;
-    c.draw_text(kMargin, 22, "Plant a habit", 4);
-    c.draw_text(kMargin, 67, "Name", 2);
-    c.draw_rect(kMargin, 91, width - 2 * kMargin, 32);
-    c.draw_text(kMargin + 8, 100, ui.name.data(), 2);
+    const AddLayout layout(c.width(), c.height());
+    const auto control = [&](int start, int end, int columns, int y, int height,
+                             const char *label, bool active = false) {
+        const int x = layout.edge(start, columns);
+        button(c, x + 2, y + 2, layout.edge(end, columns) - x - 4, height - 4, label, active);
+    };
+    c.draw_text(kFormMargin, 14, "Plant a habit", 4);
+    c.draw_text(kFormMargin, 47, "Name", 2);
+    c.draw_rect(kFormMargin, 65, layout.width, 28);
+    c.draw_text(kFormMargin + 8, 72, ui.name.data(), 2);
 
     const char *keys = ui.numbers ? kNumbers : kLetters;
-    for (int i = 0; i < 30; ++i) {
-        const int x = kMargin + (i % 10) * key_width;
-        const int y = kKeyY + (i / 10) * kKeyHeight;
-        char key[] = {keys[i], '\0'};
-        const char *label = i == 29 ? (ui.numbers ? "ABC" : "123") : key;
-        if (key[0] == ' ') {
-            label = "_";
+    for (int row = 0; row < kKeyRows; ++row) {
+        for (int column = 0; column < kKeyColumns; ++column) {
+            const char label[] = {keys[row * kKeyColumns + column], '\0'};
+            control(column, column + 1, kKeyColumns, kKeyY + row * layout.key_height,
+                    layout.key_height, label);
         }
-        button(c, x, y, key_width - 3, kKeyHeight - 4, label);
     }
+    control(0, 2, 10, layout.toolbar(), layout.control_height, ui.numbers ? "ABC" : "123");
+    control(2, 8, 10, layout.toolbar(), layout.control_height, "Space");
+    control(8, 10, 10, layout.toolbar(), layout.control_height, "Delete");
 
-    c.draw_text(kMargin, 262, "Completed days to bloom", 2);
+    c.draw_text(kFormMargin, layout.days() - 17, "Completed days to bloom", 2);
     char days[8];
     std::snprintf(days, sizeof(days), "%u", static_cast<unsigned>(ui.bloom_days));
-    button(c, kMargin, 286, 62, 34, "-10");
-    button(c, kMargin + 68, 286, 54, 34, "-1");
-    c.draw_text(kMargin + 141, 297, days, 2);
-    button(c, kMargin + 191, 286, 54, 34, "+1");
-    button(c, kMargin + 251, 286, 62, 34, "+10");
+    const int count_width = static_cast<int>(std::strlen(days)) * 12 - 2;
+    c.draw_text((c.width() - count_width) / 2, layout.days() + (layout.control_height - 14) / 2, days, 2);
+    control(0, 1, 5, layout.days(), layout.control_height, "-10");
+    control(1, 2, 5, layout.days(), layout.control_height, "-1");
+    control(3, 4, 5, layout.days(), layout.control_height, "+1");
+    control(4, 5, 5, layout.days(), layout.control_height, "+10");
 
-    const int choice = (width - 2 * kMargin) / 3;
-    c.draw_text(kMargin, 335, "What will bloom?", 2);
+    c.draw_text(kFormMargin, layout.plants() - 17, "What will bloom?", 2);
     for (int i = 0; i < 3; ++i) {
-        button(c, kMargin + i * choice, 361, choice - 4, 34, kPlants[i],
-               static_cast<int>(ui.plant) == i);
+        control(i, i + 1, 3, layout.plants(), layout.control_height, kPlants[i],
+                static_cast<int>(ui.plant) == i);
     }
-    button(c, kMargin, 406, 108, 36, "Cancel");
-    button(c, width - kMargin - 108, 406, 108, 36, "Plant", true);
+    control(0, 1, 2, layout.actions(), layout.control_height, "Cancel");
+    control(1, 2, 2, layout.actions(), layout.control_height, "Plant", true);
+}
+
+HabitGardenAction press_add(HabitGardenUi &ui, const AddLayout &layout, int x, int y)
+{
+    if (x < kFormMargin || x >= kFormMargin + layout.width) {
+        return HabitGardenAction::None;
+    }
+    const auto len = std::strlen(ui.name.data());
+    if (y >= kKeyY && y < layout.toolbar()) {
+        if (len < kHabitGardenMaxNameLength) {
+            const int row = (y - kKeyY) / layout.key_height;
+            ui.name[len] = (ui.numbers ? kNumbers : kLetters)[row * kKeyColumns + layout.column(x, kKeyColumns)];
+        }
+    } else if (y >= layout.toolbar() && y < layout.toolbar() + layout.control_height) {
+        const int column = layout.column(x, 10);
+        if (column < 2) {
+            ui.numbers = !ui.numbers;
+        } else if (column >= 8) {
+            if (len > 0) {
+                ui.name[len - 1] = '\0';
+            }
+        } else if (len < kHabitGardenMaxNameLength) {
+            ui.name[len] = ' ';
+        }
+    } else if (y >= layout.days() && y < layout.days() + layout.control_height) {
+        constexpr int adjustments[] = {-10, -1, 0, 1, 10};
+        const int delta = adjustments[layout.column(x, 5)];
+        if (delta == 0) {
+            return HabitGardenAction::None;
+        }
+        ui.bloom_days = static_cast<uint16_t>(std::clamp<int>(ui.bloom_days + delta, 1, kHabitGardenMaxBloomDays));
+    } else if (y >= layout.plants() && y < layout.plants() + layout.control_height) {
+        ui.plant = static_cast<HabitGardenPlant>(layout.column(x, 3));
+    } else if (y >= layout.actions() && y < layout.actions() + layout.control_height) {
+        if (layout.column(x, 2) == 1) {
+            return HabitGardenAction::Save;
+        }
+        ui.page = HabitGardenPage::Today;
+    } else {
+        return HabitGardenAction::None;
+    }
+    return HabitGardenAction::Redraw;
 }
 
 struct BouquetPoint {
@@ -440,16 +525,16 @@ void habit_garden_render(Canvas &c, const HabitGardenState &garden, const HabitG
     if (ui.page == HabitGardenPage::Add) {
         render_add(c, ui);
         if (notice) {
-            c.draw_text(kMargin, 452, notice, 2, kGray);
+            c.draw_text(kFormMargin, c.height() - 18, notice, 2, kGray);
         }
         return;
     }
 
     c.draw_text(kMargin, 16, "Habit Garden", 4);
     const int tab = (c.width() - 2 * kMargin) / 3;
-    button(c, kMargin, kTabsY, tab - 3, 38, "Today", ui.page == HabitGardenPage::Today);
-    button(c, kMargin + tab, kTabsY, tab - 3, 38, "Garden", ui.page == HabitGardenPage::Garden);
-    button(c, kMargin + 2 * tab, kTabsY, tab - 3, 38, "Bouquets", ui.page == HabitGardenPage::Bouquets);
+    button(c, kMargin, kTabsY, tab - 3, kTabsHeight, "Today", ui.page == HabitGardenPage::Today);
+    button(c, kMargin + tab, kTabsY, tab - 3, kTabsHeight, "Garden", ui.page == HabitGardenPage::Garden);
+    button(c, kMargin + 2 * tab, kTabsY, tab - 3, kTabsHeight, "Bouquets", ui.page == HabitGardenPage::Bouquets);
     if (ui.page == HabitGardenPage::Bouquets) {
         render_bouquet(c, garden, ui.bouquet);
     } else {
@@ -464,15 +549,26 @@ void habit_garden_render(Canvas &c, const HabitGardenState &garden, const HabitG
             std::snprintf(subtitle, sizeof(subtitle), "%u of %u done", checked,
                           static_cast<unsigned>(garden.count));
         }
-        c.draw_text(kMargin, 98, subtitle, 2, kGray);
+        c.draw_text(kMargin, 103, subtitle, 2, kGray);
+        const bool portrait = c.height() > c.width();
+        const int row_height = habit_row_height(c.width(), c.height());
+        const int card_height = row_height - kCardGap;
+        const bool today_page = ui.page == HabitGardenPage::Today;
+        const int text_x = kMargin + (portrait ? 88 : 66);
+        constexpr int mark_width = 92;
+        const int mark_x = c.width() - kMargin - mark_width - 10;
+        const int text_width = (today_page ? mark_x : c.width() - kMargin) - text_x - 12;
+
         for (size_t i = 0; i < garden.count; ++i) {
             const auto &habit = garden.habits[i];
-            const bool today_page = ui.page == HabitGardenPage::Today;
             const bool done = today != 0 && habit.last_completed_day == today;
-            const int y = kRowY + static_cast<int>(i) * kRowHeight;
-            c.draw_rect(kMargin, y, c.width() - 2 * kMargin, kRowHeight - 5);
-            growth(c, kMargin + 30, y + 31, habit);
-            c.draw_text(kMargin + 60, y + 8, habit.name.data(), 2);
+            const int y = kRowY + static_cast<int>(i) * row_height;
+            const int middle = y + card_height / 2;
+            c.draw_rect(kMargin, y, c.width() - 2 * kMargin, card_height);
+            growth(c, kMargin + (portrait ? 42 : 31), middle, habit, portrait ? 2 : 1);
+
+            const int name_scale = static_cast<int>(std::strlen(habit.name.data())) * 18 - 3 <= text_width ? 3 : 2;
+            c.draw_text(text_x, middle - 26, habit.name.data(), name_scale);
             char status[35];
             if (habit.completed_days < habit.bloom_days) {
                 std::snprintf(status, sizeof(status), "%s  %u/%u",
@@ -483,17 +579,22 @@ void habit_garden_render(Canvas &c, const HabitGardenState &garden, const HabitG
                               kStages[static_cast<size_t>(habit_garden_stage(habit))],
                               static_cast<unsigned>(habit.completed_days));
             }
-            c.draw_text(kMargin + 60, y + 27, status, 2, kGray);
+            c.draw_text(text_x, middle - 1, status, 2, kGray);
             const unsigned steps = std::min<unsigned>(14, 14U * habit.completed_days / habit.bloom_days);
+            const int segment = std::min(17, text_width / 14);
             for (unsigned j = 0; j < 14; ++j) {
-                c.fill_rect(kMargin + 60 + static_cast<int>(j) * 10, y + 46, 7, 3, j < steps ? kBlack : kLight);
+                c.fill_rect(text_x + static_cast<int>(j) * segment, middle + 19,
+                            segment - 3, 5, j < steps ? kBlack : kLight);
             }
             if (today_page) {
-                button(c, c.width() - kMargin - 78, y + 12, 65, 34, done ? "Done" : "Mark", done);
+                const int mark_height = portrait ? 58 : 48;
+                button(c, mark_x, middle - mark_height / 2, mark_width, mark_height,
+                       done ? "Done" : "Mark", done);
             }
         }
         if (garden.count < garden.habits.size()) {
-            button(c, kMargin, c.height() - 63, c.width() - 2 * kMargin, 38, "+ Plant a habit");
+            button(c, kMargin, add_habit_y(c.height()), c.width() - 2 * kMargin,
+                   kAddHabitHeight, "+ Plant a habit");
         }
     }
 
@@ -505,72 +606,39 @@ void habit_garden_render(Canvas &c, const HabitGardenState &garden, const HabitG
 HabitGardenAction habit_garden_press(HabitGardenUi &ui, const HabitGardenState &garden,
                                      int width, int height, int x, int y)
 {
+    if (ui.page == HabitGardenPage::Add) {
+        return press_add(ui, AddLayout(width, height), x, y);
+    }
     if (x < kMargin || x >= width - kMargin) {
         return HabitGardenAction::None;
     }
-    if (ui.page == HabitGardenPage::Add) {
-        if (y >= kKeyY && y < kKeyY + 3 * kKeyHeight) {
-            const int key_width = (width - 2 * kMargin) / 10;
-            const int col = (x - kMargin) / key_width;
-            if (col >= 10) {
-                return HabitGardenAction::None;
-            }
-            const int index = (y - kKeyY) / kKeyHeight * 10 + col;
-            const auto len = std::strlen(ui.name.data());
-            if (index == 29) {
-                ui.numbers = !ui.numbers;
-            } else {
-                const char key = (ui.numbers ? kNumbers : kLetters)[index];
-                if (key == '<' && len > 0) {
-                    ui.name[len - 1] = '\0';
-                } else if (key != '<' && len < kHabitGardenMaxNameLength) {
-                    ui.name[len] = key;
-                }
-            }
-        } else if (y >= 286 && y < 320) {
-            const int offset = x - kMargin;
-            const int delta = offset < 62 ? -10 : offset >= 68 && offset < 122 ? -1 :
-                offset >= 191 && offset < 245 ? 1 : offset >= 251 && offset < 313 ? 10 : 0;
-            ui.bloom_days = static_cast<uint16_t>(std::clamp<int>(ui.bloom_days + delta, 1, kHabitGardenMaxBloomDays));
-        } else if (y >= 361 && y < 395) {
-            const int choice = std::min(2, (x - kMargin) / ((width - 2 * kMargin) / 3));
-            ui.plant = static_cast<HabitGardenPlant>(choice);
-        } else if (y >= 406 && y < 442 && x < kMargin + 108) {
-            ui.page = HabitGardenPage::Today;
-        } else if (y >= 406 && y < 442 && x >= width - kMargin - 108) {
-            return HabitGardenAction::Save;
-        } else {
-            return HabitGardenAction::None;
-        }
-        return HabitGardenAction::Redraw;
-    }
 
-    if (y >= kTabsY && y < kTabsY + 38) {
+    if (y >= kTabsY && y < kTabsY + kTabsHeight) {
         const int tab = std::min(2, (x - kMargin) / ((width - 2 * kMargin) / 3));
         ui.page = static_cast<HabitGardenPage>(tab);
         return HabitGardenAction::Redraw;
     }
-    if (y >= height - 63 && y < height - 25) {
-        if (ui.page == HabitGardenPage::Bouquets) {
-            if (x < kMargin + 96 && ui.bouquet + 1 < garden.bouquet_count) {
-                ++ui.bouquet;
-            } else if (x >= width - kMargin - 96 && ui.bouquet > 0) {
-                --ui.bouquet;
-            } else {
-                return HabitGardenAction::None;
-            }
-        } else if (garden.count < garden.habits.size()) {
-            ui = {};
-            ui.page = HabitGardenPage::Add;
+    if (ui.page == HabitGardenPage::Bouquets && y >= height - 63 && y < height - 25) {
+        if (x < kMargin + 96 && ui.bouquet + 1 < garden.bouquet_count) {
+            ++ui.bouquet;
+        } else if (x >= width - kMargin - 96 && ui.bouquet > 0) {
+            --ui.bouquet;
         } else {
             return HabitGardenAction::None;
         }
         return HabitGardenAction::Redraw;
     }
-    if (ui.page == HabitGardenPage::Today && y >= kRowY && x >= width - kMargin - 78) {
+    if (ui.page != HabitGardenPage::Bouquets && garden.count < garden.habits.size() &&
+        y >= add_habit_y(height) && y < add_habit_y(height) + kAddHabitHeight) {
+        ui = {};
+        ui.page = HabitGardenPage::Add;
+        return HabitGardenAction::Redraw;
+    }
+    if (ui.page == HabitGardenPage::Today && y >= kRowY) {
+        const int row_height = habit_row_height(width, height);
         const int offset = y - kRowY;
-        const size_t index = offset / kRowHeight;
-        if (index < garden.count && offset % kRowHeight >= 12 && offset % kRowHeight < 46) {
+        const size_t index = offset / row_height;
+        if (index < garden.count && offset % row_height < row_height - kCardGap) {
             ui.habit = index;
             return HabitGardenAction::CheckIn;
         }
