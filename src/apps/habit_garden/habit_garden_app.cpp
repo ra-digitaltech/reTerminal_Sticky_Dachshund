@@ -103,6 +103,9 @@ uint32_t read_today()
 
 bool synchronize_date()
 {
+    if (habit_garden_is_test_page(s_ui.page)) {
+        return false;
+    }
     const uint32_t previous = s_today;
     s_today = read_today();
     if (s_today / 100U > s_garden.current.month && s_garden.current.month && s_storage_usable) {
@@ -133,7 +136,8 @@ void render()
         notice = "Device date unavailable.";
     }
     habit_garden_render(*s_canvas, s_garden, s_ui, s_today, notice, &s_achievements);
-    if (s_ui.page == HabitGardenPage::Bouquets && s_garden.bouquet_count > 0) {
+    if ((s_ui.page == HabitGardenPage::Bouquets && s_garden.bouquet_count > 0) ||
+        s_ui.page == HabitGardenPage::TestBouquet) {
         sticky_display_refresh();
     } else {
         sticky_display_refresh_monochrome();

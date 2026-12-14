@@ -8,6 +8,10 @@ Habit Garden is an offline daily habit tracker for Sticky Dachshund. Open it fro
 
 The device calendar controls check-ins and harvests. The app detects month changes when opened or while running. Updating from earlier versions preserves existing habits, check-ins, and bouquet summaries. The app uses separate versioned NVS records for the garden and the existing onboard assets filesystem to store achieved-habit lists. If archive storage is unavailable, the app leaves completion data intact and reports the failure.
 
+## Preview a bouquet
+
+Open **Bouquets → Test bouquet** for a sample arrangement. Tap the bouquet or **Achieved habits** to see its sample list, then choose **Back → Exit test**. Test mode uses sample data in memory and pauses calendar processing while open. It leaves the device clock, habits, and saved bouquets untouched.
+
 ## Planned for v1.1.2
 
 Add optional microSD backup and a way to browse saved Habit Garden data from the card. The current version keeps records on the device.

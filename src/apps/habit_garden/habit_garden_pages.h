@@ -6,7 +6,12 @@ class Canvas;
 
 constexpr size_t kHabitGardenHabitsPerPage = 5;
 
-enum class HabitGardenPage { Today, Garden, Bouquets, Add, Edit, ConfirmDelete, Achievements };
+enum class HabitGardenPage { Today, Garden, Bouquets, Add, Edit, ConfirmDelete, Achievements, TestBouquet, TestAchievements };
+inline bool habit_garden_is_test_page(HabitGardenPage page)
+{
+    return page == HabitGardenPage::TestBouquet || page == HabitGardenPage::TestAchievements;
+}
+
 enum class HabitGardenAction { None, Save, CheckIn, Delete, OpenBouquet, Redraw };
 
 struct HabitGardenUi {
